@@ -1,0 +1,2775 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador Examen: Sociedad, Familia y Educación (Máster Profesorado - UNIZAR)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              200: '#bfdbfe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#1e3a8a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    html {
+      scroll-behavior: smooth;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Animaciones suaves */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+    /* Ocultar scrollbar en barras horizontales si hiciera falta */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- TOAST / MENSAJE FLOTANTE (Sustituye a alert) -->
+  <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 translate-y-4">
+    <div id="toast-message" class="bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2">
+      <span></span>
+    </div>
+  </div>
+
+  <!-- MODAL DE CONFIRMACIÓN DE ENTREGA -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 animate-fade-in">
+      <div class="w-12 h-12 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center mb-4">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+      <h3 class="text-xl font-bold text-slate-900 mb-2">¿Finalizar y corregir el examen?</h3>
+      <p id="confirm-modal-text" class="text-slate-600 text-sm leading-relaxed mb-6">
+        Has respondido a 15 de 20 preguntas. Las 5 preguntas sin responder sumarán 0,00 puntos (sin penalización).
+      </p>
+      <div class="flex flex-col-reverse sm:flex-row gap-3 justify-end">
+        <button id="cancel-submit-btn" type="button" class="w-full sm:w-auto px-4 py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 active:scale-[0.99] transition cursor-pointer">
+          Seguir revisando
+        </button>
+        <button id="confirm-submit-btn" type="button" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-brand-600 text-white font-semibold text-sm hover:bg-brand-700 shadow-sm active:scale-[0.99] transition cursor-pointer">
+          Sí, corregir examen
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE CONFIRMACIÓN DE SALIDA -->
+  <div id="abort-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 animate-fade-in">
+      <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mb-4">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+      </div>
+      <h3 class="text-xl font-bold text-slate-900 mb-2">¿Salir del simulacro actual?</h3>
+      <p class="text-slate-600 text-sm leading-relaxed mb-6">
+        Si vuelves al inicio ahora perderás el progreso de este intento y no se guardará en tu historial.
+      </p>
+      <div class="flex flex-col-reverse sm:flex-row gap-3 justify-end">
+        <button id="cancel-abort-btn" type="button" class="w-full sm:w-auto px-4 py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition cursor-pointer">
+          Continuar examen
+        </button>
+        <button id="confirm-abort-btn" type="button" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-rose-600 text-white font-semibold text-sm hover:bg-rose-700 shadow-sm transition cursor-pointer">
+          Sí, salir al inicio
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- PANTALLA 1: INICIO / CONFIGURACIÓN         -->
+  <!-- ========================================== -->
+  <main id="screen-home" class="flex-1 flex flex-col justify-between max-w-3xl w-full mx-auto px-4 py-6 sm:py-10 animate-fade-in">
+    <div>
+      <!-- Cabecera institucional limpia -->
+      <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-100 text-brand-800 text-xs font-semibold tracking-wide uppercase mb-4">
+        <span class="w-2 h-2 rounded-full bg-brand-600"></span>
+        Máster Universitario en Profesorado • UNIZAR
+      </div>
+
+      <h1 class="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight mb-2">
+        Simulador Oficial • Sociedad, Familia y Educación (UNIZAR)
+      </h1>
+      <p class="text-slate-600 text-base sm:text-lg mb-6">
+        Banco actualizado de <span class="font-semibold text-slate-800">105 preguntas conceptuales y casos prácticos</span> con opciones aleatorias en cada intento.
+      </p>
+
+      <!-- Tarjeta de Reglas Oficiales -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6 mb-6">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-400 mb-4 flex items-center gap-2">
+          <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          Reglas y Criterios de Evaluación
+        </h2>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+          <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-100">
+            <div class="text-xs text-slate-500 font-medium mb-1">Preguntas</div>
+            <div class="text-xl font-extrabold text-slate-900">20</div>
+            <div class="text-[11px] text-slate-400">Aleatorias</div>
+          </div>
+          <div class="bg-emerald-50/70 rounded-xl p-3.5 border border-emerald-100">
+            <div class="text-xs text-emerald-700 font-medium mb-1">Acierto</div>
+            <div class="text-xl font-extrabold text-emerald-700">+0,50</div>
+            <div class="text-[11px] text-emerald-600">puntos</div>
+          </div>
+          <div class="bg-rose-50/70 rounded-xl p-3.5 border border-rose-100">
+            <div class="text-xs text-rose-700 font-medium mb-1">Fallo</div>
+            <div class="text-xl font-extrabold text-rose-700">-0,30</div>
+            <div class="text-[11px] text-rose-600">penalización</div>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-100">
+            <div class="text-xs text-slate-500 font-medium mb-1">En blanco</div>
+            <div class="text-xl font-extrabold text-slate-700">0,00</div>
+            <div class="text-[11px] text-slate-400">sin resta</div>
+          </div>
+        </div>
+
+        <ul class="space-y-2.5 text-sm text-slate-600">
+          <li class="flex items-start gap-2.5">
+            <span class="text-brand-600 font-bold mt-0.5">•</span>
+            <span>Nota máxima de <strong class="text-slate-800">10,00 puntos</strong> (mínimo 0,00). Se aprueba a partir de <strong class="text-slate-800">5,00</strong>.</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="text-brand-600 font-bold mt-0.5">•</span>
+            <span>Tanto el orden de las preguntas como el de las <strong class="text-slate-800">4 opciones (A, B, C, D) se barajan</strong> en cada simulacro.</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="text-brand-600 font-bold mt-0.5">•</span>
+            <span>Puedes <strong class="text-slate-800">dejar preguntas en blanco</strong> pulsando de nuevo la opción marcada o mediante el botón correspondiente.</span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Selector de Modo de Práctica -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6 mb-6">
+        <label for="mode-select" class="block text-sm font-bold text-slate-800 mb-2">
+          Modalidad de práctica
+        </label>
+        <select id="mode-select" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-800 focus:border-brand-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 transition cursor-pointer">
+          <option value="official">🎯 Simulacro Oficial (20 preguntas aleatorias de todo el temario)</option>
+          <option value="bloque1">📚 Repaso Bloque 1 (25 preguntas • Sociología, Estructura, Agencia y Socialización)</option>
+          <option value="bloque2">🏠 Repaso Bloque 2 (20 preguntas • Familia, Socialización Primaria y Participación)</option>
+          <option value="bloque3">🌐 Repaso Bloque 3 (25 preguntas • Sociedad de la Información, Capitales y Desigualdad)</option>
+          <option value="bloque4">🤝 Repaso Bloque 4 (35 preguntas • Multiculturalismo, Convivencia, Género y Violencia)</option>
+          <option value="intensivo">🔥 Test Intensivo (105 preguntas • Banco completo barajado)</option>
+        </select>
+        <p id="mode-description" class="text-xs text-slate-500 mt-2">
+          Extrae 20 preguntas al azar equilibradas de todo el banco de 105 cuestiones (+0,50 / -0,30).
+        </p>
+      </div>
+
+      <!-- Botón Principal de Inicio -->
+      <button id="start-exam-btn" type="button" class="w-full py-4 px-6 rounded-2xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-bold text-base sm:text-lg shadow-lg shadow-brand-600/25 transition flex items-center justify-center gap-3 cursor-pointer">
+        <span>Comenzar Nuevo Simulacro</span>
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+        </svg>
+      </button>
+
+      <!-- Sección de Historial Local (si existen intentos previos) -->
+      <div id="history-section" class="mt-8 hidden">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold text-slate-700 uppercase tracking-wider">Tus últimos simulacros</h3>
+          <button id="clear-history-btn" type="button" class="text-xs text-slate-400 hover:text-rose-600 font-medium transition cursor-pointer">
+            Borrar historial
+          </button>
+        </div>
+        <div id="history-list" class="space-y-2.5"></div>
+      </div>
+    </div>
+
+    <footer class="mt-10 pt-4 border-t border-slate-200/80 text-center text-xs text-slate-400">
+      Sociedad, Familia y Procesos Grupales • Máster Universitario en Profesorado (UNIZAR)
+    </footer>
+  </main>
+
+  <!-- ========================================== -->
+  <!-- PANTALLA 2: REALIZACIÓN DEL EXAMEN         -->
+  <!-- ========================================== -->
+  <section id="screen-exam" class="hidden flex-1 flex flex-col">
+    <!-- Barra Superior Fija (Sticky Header) -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs">
+      <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+        <!-- Salir, Pregunta Actual y Cronómetro -->
+        <div class="flex items-center gap-2.5 sm:gap-4 min-w-0">
+          <button id="abort-exam-btn" type="button" title="Salir al inicio" class="p-2 -ml-2 rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition cursor-pointer shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            </svg>
+          </button>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-900">
+              <span id="current-q-indicator" class="text-brand-700">Pregunta 1 / 20</span>
+              <span class="text-slate-300">•</span>
+              <span class="inline-flex items-center gap-1 text-slate-600 font-semibold">
+                <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span id="exam-timer">00:00</span>
+              </span>
+            </div>
+            <div class="text-[11px] sm:text-xs text-slate-500 font-medium truncate">
+              Respondidas: <strong id="answered-counter" class="text-slate-800">0</strong>/<span id="total-counter">20</span>
+              <span class="mx-1 text-slate-300">|</span>
+              <span id="blank-counter">20 en blanco</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Controles de Vista, Mapa y Entrega -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button id="toggle-view-mode-btn" type="button" title="Alternar entre una pregunta por pantalla o lista completa" class="px-2.5 sm:px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+            <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+            <span id="view-mode-label" class="hidden sm:inline">Vista lista</span>
+          </button>
+
+          <button id="toggle-nav-btn" type="button" class="px-2.5 sm:px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1 transition cursor-pointer">
+            <span>Mapa</span>
+            <svg id="nav-chevron" class="w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+
+          <button id="submit-exam-btn" type="button" class="px-3 sm:px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer">
+            Corregir
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra visual de progreso -->
+      <div class="w-full bg-slate-100 h-1">
+        <div id="progress-bar" class="bg-brand-600 h-1 transition-all duration-300" style="width: 0%"></div>
+      </div>
+
+      <!-- Navegador rápido colapsable (Mapa de preguntas) -->
+      <div id="quick-nav-panel" class="hidden border-t border-slate-100 bg-slate-50/95 px-4 py-3 max-h-60 overflow-y-auto">
+        <div class="max-w-3xl mx-auto">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 mb-2.5">
+            <span>Pulsa un número para saltar directamente a esa pregunta:</span>
+            <div class="flex items-center gap-3">
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-brand-600 inline-block"></span> Respondida</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-white border border-slate-300 inline-block"></span> En blanco</span>
+            </div>
+          </div>
+          <div id="quick-nav-grid" class="grid grid-cols-7 sm:grid-cols-10 gap-1.5 sm:gap-2"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Contenedor Principal de Preguntas -->
+    <div id="questions-container" class="max-w-3xl w-full mx-auto px-4 py-6 space-y-6"></div>
+
+    <!-- Barra de Navegación Anterior / Siguiente (Modo Una Pregunta por Pantalla) -->
+    <div id="single-nav-controls" class="max-w-3xl w-full mx-auto px-4 pb-10">
+      <div class="flex items-center justify-between gap-3">
+        <button id="prev-q-btn" type="button" class="flex-1 sm:flex-none px-5 py-3.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none text-slate-700 font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+          <span>Anterior</span>
+        </button>
+
+        <button id="next-q-btn" type="button" class="flex-1 sm:flex-none px-6 py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+          <span id="next-q-btn-label">Siguiente</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Botón inferior de entrega al final del listado (Modo Vista Completa) -->
+    <div id="list-bottom-controls" class="hidden max-w-3xl w-full mx-auto px-4 pb-12 pt-2">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 text-center shadow-xs">
+        <p class="text-sm text-slate-600 mb-4">
+          ¿Has terminado de revisar tus respuestas? Recuerda que las preguntas en blanco no restan puntos.
+        </p>
+        <button id="bottom-submit-btn" type="button" class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-base shadow-md shadow-brand-600/20 transition cursor-pointer">
+          Finalizar y corregir examen
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================== -->
+  <!-- PANTALLA 3: RESULTADOS Y REVISIÓN          -->
+  <!-- ========================================== -->
+  <section id="screen-results" class="hidden flex-1 max-w-3xl w-full mx-auto px-4 py-6 sm:py-10 animate-fade-in">
+    <!-- Tarjeta Resumen de Calificación -->
+    <div id="score-card" class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 mb-8 text-center relative overflow-hidden">
+      <div class="flex flex-wrap items-center justify-center gap-2 mb-3">
+        <div id="score-badge" class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
+          <!-- Rellenado dinámicamente -->
+        </div>
+        <div id="result-time-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">
+          ⏱️ 00:00
+        </div>
+      </div>
+
+      <div class="flex items-baseline justify-center gap-1 my-2">
+        <span id="final-score-value" class="text-5xl sm:text-6xl font-extrabold tracking-tight">0,00</span>
+        <span class="text-xl sm:text-2xl font-bold text-slate-400">/ 10</span>
+      </div>
+
+      <div id="raw-score-note" class="hidden text-xs font-medium text-rose-600 mb-2">
+        Puntuación bruta real: -0,00 pts (ajustada al mínimo de 0,00)
+      </div>
+
+      <p id="score-feedback-text" class="text-sm sm:text-base text-slate-600 max-w-md mx-auto mb-6">
+        <!-- Mensaje motivacional -->
+      </p>
+
+      <!-- Desglose exacto -->
+      <div class="grid grid-cols-3 gap-2.5 sm:gap-4 max-w-lg mx-auto mb-6">
+        <div class="bg-emerald-50 border border-emerald-100 rounded-2xl p-3 sm:p-4">
+          <div class="text-xs font-semibold text-emerald-700 mb-0.5">Aciertos</div>
+          <div id="res-correct-count" class="text-xl sm:text-2xl font-extrabold text-emerald-700">0</div>
+          <div id="res-correct-pts" class="text-[11px] sm:text-xs font-medium text-emerald-600">+0,00 pts</div>
+        </div>
+        <div class="bg-rose-50 border border-rose-100 rounded-2xl p-3 sm:p-4">
+          <div class="text-xs font-semibold text-rose-700 mb-0.5">Fallos</div>
+          <div id="res-wrong-count" class="text-xl sm:text-2xl font-extrabold text-rose-700">0</div>
+          <div id="res-wrong-pts" class="text-[11px] sm:text-xs font-medium text-rose-600">-0,00 pts</div>
+        </div>
+        <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 sm:p-4">
+          <div class="text-xs font-semibold text-slate-600 mb-0.5">En blanco</div>
+          <div id="res-blank-count" class="text-xl sm:text-2xl font-extrabold text-slate-700">0</div>
+          <div class="text-[11px] sm:text-xs font-medium text-slate-500">0,00 pts</div>
+        </div>
+      </div>
+
+      <!-- Botones de acción en Resultados -->
+      <div class="flex flex-col sm:flex-row gap-3 justify-center">
+        <button id="whatsapp-share-btn" type="button" class="px-5 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+          <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+            <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zM12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2.546 20.2c-.151.512.337.999.849.849l3.032-.892A9.953 9.953 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2z"/>
+          </svg>
+          <span>Compartir resultado por WhatsApp</span>
+        </button>
+
+        <button id="new-exam-from-results-btn" type="button" class="px-5 py-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>Hacer otro simulacro</span>
+        </button>
+
+        <button id="back-home-results-btn" type="button" class="px-4 py-3.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition cursor-pointer">
+          Volver al inicio
+        </button>
+      </div>
+    </div>
+
+    <!-- Cabecera y Filtros de Revisión -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+      <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Revisión detallada del examen</h2>
+      <div class="flex flex-wrap rounded-xl bg-slate-200/70 p-1 gap-1 self-start">
+        <button id="filter-all-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs transition cursor-pointer">
+          Todas (<span id="filter-all-count">20</span>)
+        </button>
+        <button id="filter-wrong-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+          Solo falladas (<span id="filter-wrong-count">0</span>)
+        </button>
+        <button id="filter-blank-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+          En blanco (<span id="filter-blank-count">0</span>)
+        </button>
+        <button id="filter-correct-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+          Acertadas (<span id="filter-correct-count">0</span>)
+        </button>
+      </div>
+    </div>
+
+    <!-- Contenedor de Preguntas Corregidas -->
+    <div id="review-container" class="space-y-5 pb-12"></div>
+  </section>
+
+  <!-- ========================================== -->
+  <!-- BANCO DE DATOS Y LÓGICA DE LA APLICACIÓN   -->
+  <!-- ========================================== -->
+  <script>
+    /**
+     * BANCO COMPLETO DE 105 PREGUNTAS CONCEPTUALES Y CASOS PRÁCTICOS (Versión 2)
+     * - Bloque 1: Sociología de la Educación, Estructura, Agencia y Socialización (1 a 25)
+     * - Bloque 2: Familia, Socialización Primaria y Participación Comunitaria (26 a 45)
+     * - Bloque 3: Sociedad de la Información, Capitales, Currículo y Desigualdad (46 a 70)
+     * - Bloque 4: Multiculturalismo, Convivencia, Género y Prevención de la Violencia (71 a 105)
+     */
+    const QUESTIONS_BANK = [
+      // --- BLOQUE 1: SOCIOLOGÍA DE LA EDUCACIÓN, ESTRUCTURA, AGENCIA Y SOCIALIZACIÓN (Preguntas 1 a 25) ---
+      {
+        id: 1,
+        block: "bloque1",
+        topic: "Bloque 1 • Sociología de la Educación",
+        question: "Afirmar que el comportamiento escolar es una 'construcción social' implica que:",
+        options: [
+          "Las capacidades del alumnado dependen exclusivamente de su herencia biológica.",
+          "El rendimiento escolar se analiza desde el contexto y las acciones de los sujetos.",
+          "La escuela debe limitarse a clasificar al alumnado según su cociente intelectual.",
+          "Las motivaciones individuales son inmutables ante cualquier intervención docente."
+        ],
+        correct: 1,
+        explanation: "Al ser una construcción social, las capacidades o motivaciones no se analizan en abstracto, sino situadas en un contexto social determinado y en la acción de los sujetos."
+      },
+      {
+        id: 2,
+        block: "bloque1",
+        topic: "Bloque 1 • Sociología de la Educación",
+        question: "¿Por qué se sostiene que la educación es social en un 'doble sentido'?",
+        options: [
+          "Porque combina la enseñanza teórica en el aula con las actividades extraescolares.",
+          "Porque está condicionada por el contexto social y, a su vez, repercute en la sociedad.",
+          "Porque interviene tanto en la etapa infantil como en la formación de personas adultas.",
+          "Porque integra los intereses de los centros públicos y de los centros privados."
+        ],
+        correct: 1,
+        explanation: "La educación es social en un doble sentido: recibe los condicionamientos de la estructura social y simultáneamente produce efectos y cambios sobre esa misma sociedad."
+      },
+      {
+        id: 3,
+        block: "bloque1",
+        topic: "Bloque 1 • Enfoques Teóricos",
+        question: "En el debate sociológico sobre la función de la escuela, la 'perspectiva dual' sostiene que la educación:",
+        options: [
+          "Reproducirá inevitablemente el orden social sin margen para el cambio.",
+          "No solo reproduce las estructuras existentes, sino que también las transforma.",
+          "Debe separar al alumnado en dos itinerarios según su rendimiento académico.",
+          "Actúa únicamente como un servicio de custodia mientras las familias trabajan."
+        ],
+        correct: 1,
+        explanation: "Frente a la perspectiva sistémica (que solo ve reproducción), la perspectiva dual defiende que la escuela reproduce desigualdades pero también tiene capacidad transformadora."
+      },
+      {
+        id: 4,
+        block: "bloque1",
+        topic: "Bloque 1 • Estructura y Agencia",
+        question: "Un claustro decide sustituir los grupos por niveles por grupos heterogéneos con apoyo dentro del aula, pese a las inercias organizativas del centro. Sociológicamente, esto ejemplifica:",
+        options: [
+          "Una constricción interna derivada de los hábitos tradicionales del profesorado.",
+          "El ejercicio de la agencia aprovechando los márgenes de maniobra de la estructura.",
+          "Una función latente destinada a legitimar las jerarquías ocupacionales vigentes.",
+          "Un proceso de socialización primaria mediado por criterios particularistas."
+        ],
+        correct: 1,
+        explanation: "La agencia consiste precisamente en las prácticas individuales o colectivas que aprovechan los márgenes de maniobra existentes dentro de las constricciones estructurales."
+      },
+      {
+        id: 5,
+        block: "bloque1",
+        topic: "Bloque 1 • Estructura y Agencia",
+        question: "Dentro del análisis sociológico de la institución escolar, ¿qué diferencia las 'constricciones internas' de las 'constricciones externas' de la estructura?",
+        options: [
+          "Las internas son las leyes educativas estatales y las externas los recursos materiales.",
+          "Las internas son los hábitos interiorizados y las externas los roles y jerarquías de poder.",
+          "Las internas afectan solo al alumnado y las externas exclusivamente a las familias.",
+          "Las internas son modificables mediante el diálogo y las externas son biológicas."
+        ],
+        correct: 1,
+        explanation: "En la estructura escolar, las constricciones internas corresponden a los hábitos incorporados y las externas a la jerarquía de posiciones y roles de poder."
+      },
+      {
+        id: 6,
+        block: "bloque1",
+        topic: "Bloque 1 • Enfoque Funcionalista",
+        question: "Desde el enfoque funcionalista, la función principal de la educación consiste en:",
+        options: [
+          "Cuestionar la legitimidad de las normas culturales para fomentar la disidencia.",
+          "Socializar e inculcar normas y valores para garantizar la cohesión social.",
+          "Sustituir los vínculos afectivos familiares por relaciones meramente burocráticas.",
+          "Eliminar cualquier tipo de selección ocupacional al finalizar la etapa obligatoria."
+        ],
+        correct: 1,
+        explanation: "El funcionalismo concibe la educación como el mecanismo clave para inculcar normas y valores comunes, asegurando la cohesión y la preparación para la división del trabajo."
+      },
+      {
+        id: 7,
+        block: "bloque1",
+        topic: "Bloque 1 • Enfoque Funcionalista",
+        question: "Cuando un instituto orienta al alumnado hacia distintos itinerarios académicos y profesionales en función de sus calificaciones, está cumpliendo principalmente la función funcionalista de:",
+        options: [
+          "Guardia y custodia de los menores durante la jornada laboral adulta.",
+          "Selección y jerarquización social para preparar la vida adulta y laboral.",
+          "Resistencia cultural frente a las demandas del sistema productivo.",
+          "Alfabetización familiar en entornos socioeconómicos desfavorecidos."
+        ],
+        correct: 1,
+        explanation: "Desde la óptica funcionalista, la escuela actúa como una microsociedad que selecciona, jerarquiza y distribuye al alumnado hacia la estructura adulta y laboral."
+      },
+      {
+        id: 8,
+        block: "bloque1",
+        topic: "Bloque 1 • Funciones Latentes",
+        question: "Un centro escolar mantiene abiertas sus instalaciones por la tarde para atender al alumnado mientras sus progenitores trabajan, sin que ello figure como objetivo académico en el currículo. Esto constituye una:",
+        options: [
+          "Función manifiesta de carácter técnico-instrumental y científico.",
+          "Función latente de guardia y custodia vinculada a la organización social.",
+          "Actuación educativa de éxito basada en el aprendizaje dialógico.",
+          "Estrategia de segregación intracentro por niveles de competencia."
+        ],
+        correct: 1,
+        explanation: "La guardia y custodia, el control social o la reproducción de desigualdades son funciones latentes: efectos reales de la institución que no son su objetivo académico declarado."
+      },
+      {
+        id: 9,
+        block: "bloque1",
+        topic: "Bloque 1 • Funciones Manifiestas",
+        question: "¿Cuál de las siguientes situaciones ilustra una 'función manifiesta' de la educación?",
+        options: [
+          "La interiorización inconsciente de la obediencia a la autoridad empresarial.",
+          "La transmisión formal de conocimientos científicos y habilidades para el trabajo.",
+          "La reproducción encubierta de las desigualdades de clase entre barrios.",
+          "El cuidado de los menores para facilitar la conciliación laboral familiar."
+        ],
+        correct: 1,
+        explanation: "Las funciones manifiestas son las reconocidas y explícitas: transmitir conocimientos, valores culturales y preparar técnicamente para el desempeño profesional."
+      },
+      {
+        id: 10,
+        block: "bloque1",
+        topic: "Bloque 1 • Teorías de la Reproducción",
+        question: "Un estudiante de familia obrera suspende repetidamente porque su forma de expresarse y sus referentes culturales no coinciden con los que el profesorado considera 'cultos' y naturales. Según las teorías de la reproducción, esto ocurre porque la escuela:",
+        options: [
+          "Carece de criterios objetivos para evaluar el esfuerzo individual del alumnado.",
+          "Legitima como universal el capital cultural propio de las clases medias.",
+          "Fomenta activamente la resistencia cultural frente a la hegemonía dominante.",
+          "Prioriza el código lingüístico restringido en las pruebas de evaluación."
+        ],
+        correct: 1,
+        explanation: "Las teorías de la reproducción explican que la escuela sanciona como fracaso escolar la distancia respecto al capital cultural de la clase media, al que presenta como cultura legítima."
+      },
+      {
+        id: 11,
+        block: "bloque1",
+        topic: "Bloque 1 • Teorías de la Resistencia",
+        question: "En un instituto de barrio trabajador, un grupo de alumnos boicotea las clases teóricas porque percibe que la cultura académica desprecia sus saberes prácticos y su identidad. Las teorías de la resistencia interpretarían esta conducta como:",
+        options: [
+          "Una prueba de que los sujetos son meros receptores pasivos de la estructura.",
+          "Una oposición activa de los agentes frente a la imposición de la cultura dominante.",
+          "Un déficit cognitivo hereditario que justifica su derivación a grupos de nivel.",
+          "El resultado natural de la ausencia de funciones latentes en el centro."
+        ],
+        correct: 1,
+        explanation: "Las teorías de la resistencia critican el determinismo reproductor y subrayan que alumnado y profesorado tienen agencia para resistirse a la cultura hegemónica."
+      },
+      {
+        id: 12,
+        block: "bloque1",
+        topic: "Bloque 1 • Proceso de Socialización",
+        question: "El proceso de socialización se define sociológicamente como el mecanismo mediante el cual:",
+        options: [
+          "Los individuos desarrollan sus instintos biológicos al margen del entorno.",
+          "Los nuevos miembros se integran en la sociedad aprendiendo instrumentos de convivencia.",
+          "El Estado regula mediante leyes penales las conductas desviadas en la escuela.",
+          "Las instituciones escolares reemplazan por completo a la familia en la infancia."
+        ],
+        correct: 1,
+        explanation: "La socialización permite que los nuevos miembros se integren en la sociedad asimilando su lengua, hábitos, creencias y ritmos vitales."
+      },
+      {
+        id: 13,
+        block: "bloque1",
+        topic: "Bloque 1 • Socialización Ampliada",
+        question: "Una persona de 52 años pierde su empleo tras el cierre de una fábrica tradicional y se matricula en un centro de educación de adultos para adquirir competencias digitales y reorientar su vida laboral. Este caso refleja el concepto de:",
+        options: [
+          "Socialización primaria mediada por criterios particularistas y afectivos.",
+          "Socialización ampliada y resocialización continua a lo largo de la vida.",
+          "Concepciones edistas que asignan una única tarea educativa a cada etapa.",
+          "Desfamiliarización provocada por la pérdida de funciones de la familia extensa."
+        ],
+        correct: 1,
+        explanation: "En la sociedad informacional, los constantes cambios ocupacionales y vitales difuminan la frontera entre socialización primaria y secundaria, exigiendo resocialización continua."
+      },
+      {
+        id: 14,
+        block: "bloque1",
+        topic: "Bloque 1 • Concepciones Edistas",
+        question: "Criticar las 'concepciones edistas en educación' supone rechazar la idea de que:",
+        options: [
+          "Las personas adultas puedan participar como voluntarias en las aulas escolares.",
+          "Existe una edad rígida y exclusiva para cada tipo de aprendizaje o actividad.",
+          "La socialización secundaria tenga relevancia durante la etapa adolescente.",
+          "Los centros educativos deban adaptarse a la diversidad cultural del entorno."
+        ],
+        correct: 1,
+        explanation: "Superar el edismo implica entender que, si la educación es socialización, debe extenderse a toda la vida sin encasillar actividades en edades cerradas."
+      },
+      {
+        id: 15,
+        block: "bloque1",
+        topic: "Bloque 1 • Agentes de Socialización",
+        question: "Una madre enseña a su hija normas de comportamiento apelando al cariño mutuo y a su vínculo personal único, sin aplicar reglamentos estandarizados. Esto caracteriza a la familia como agente de socialización porque opera mediante:",
+        options: [
+          "Criterios universalistas y relaciones afectivamente neutras y burocráticas.",
+          "Criterios particularistas de expectativas de rol y fuertes valores afectivos.",
+          "Normas impersonales diseñadas para la selección y jerarquización laboral.",
+          "Mecanismos de influencia normativa basados en la oposición al mundo adulto."
+        ],
+        correct: 1,
+        explanation: "A diferencia de la escuela (universalista), la familia socializa desde una relación particular y afectiva donde se interiorizan las normas básicas."
+      },
+      {
+        id: 16,
+        block: "bloque1",
+        topic: "Bloque 1 • Grupo de Iguales",
+        question: "Durante la adolescencia, un joven adopta una forma de vestir y hablar distinta a la de su familia para ser aceptado por sus amigos y ganar estatus en su pandilla. Esto muestra que el grupo de iguales es el ámbito genuino donde se:",
+        options: [
+          "Interiorizan los criterios universalistas del currículo oficial del centro.",
+          "Desarrolla la relación autónoma, se construyen identidades y se aprenden jerarquías.",
+          "Reproduce la autoridad formal establecida entre profesorado y alumnado.",
+          "Adquiere el capital cultural institucionalizado mediante títulos académicos."
+        ],
+        correct: 1,
+        explanation: "El grupo de iguales es el primer espacio de relación autónoma fuera del control adulto, clave para la identidad, la oposición al mundo adulto y el aprendizaje de jerarquías entre pares."
+      },
+      {
+        id: 17,
+        block: "bloque1",
+        topic: "Bloque 1 • Mass Media y Redes Sociales",
+        question: "Una adolescente recibe mensajes y comparaciones estéticas constantes en su dormitorio a través de redes sociales antes de dormir. Sociológicamente, esto demuestra que en la Sociedad de la Información los mass media:",
+        options: [
+          "Han perdido capacidad de influencia frente a la autoridad tradicional de la escuela.",
+          "Extienden la socialización también a los momentos privados e íntimos del sujeto.",
+          "Actúan únicamente como herramientas neutras de consulta académica en el aula.",
+          "Eliminan las constricciones culturales procedentes del entorno familiar."
+        ],
+        correct: 1,
+        explanation: "Una novedad clave de los medios y redes sociales actuales es que la socialización ya no ocurre solo en espacios comunes, sino también en momentos privados."
+      },
+      {
+        id: 18,
+        block: "bloque1",
+        topic: "Bloque 1 • Socializaciones Múltiples",
+        question: "En la vida de un estudiante de secundaria chocan las normas igualitarias que trabaja en tutoría, los roles tradicionales de su familia, la presión estética de su grupo de amigos y los mensajes de TikTok. Esta situación se denomina:",
+        options: [
+          "Continuidad social conservadora.",
+          "Socializaciones múltiples o constricciones múltiples.",
+          "Segregación intracentro por niveles.",
+          "Etnocentrismo institucionalizado."
+        ],
+        correct: 1,
+        explanation: "Las socializaciones múltiples aluden a la influencia simultánea y frecuentemente contradictoria de diversos agentes sobre el adolescente, exigiendo comunicación entre ellos."
+      },
+      {
+        id: 19,
+        block: "bloque1",
+        topic: "Bloque 1 • Continuidad Social",
+        question: "Cuando la escuela transmite costumbres, lengua, tradiciones y valores compartidos para evitar la fractura de la comunidad, está cumpliendo su función social de:",
+        options: [
+          "Transformación radical de las estructuras de poder existentes.",
+          "Asegurar la continuidad y la cohesión social mediante la herencia cultural.",
+          "Guardia y custodia para permitir la incorporación laboral de las familias.",
+          "Democratización de las competencias digitales frente al darwinismo social."
+        ],
+        correct: 1,
+        explanation: "Asegurar la continuidad social es una función conservadora que transmite la herencia cultural necesaria para la integración y existencia de la sociedad."
+      },
+      {
+        id: 20,
+        block: "bloque1",
+        topic: "Bloque 1 • Desigualdad Escolar",
+        question: "Un instituto público de un barrio periférico agrupa al alumnado con dificultades en un aula separada mientras los mejores expedientes van a un grupo bilingüe. Según el temario, esta actuación escolar:",
+        options: [
+          "Fomenta la igualdad de oportunidades al adaptar el ritmo a cada nivel.",
+          "Reproduce desigualdades sociales mediante la segregación y los itinerarios.",
+          "Constituye una actuación educativa de éxito basada en la inclusión.",
+          "Neutraliza el efecto del capital cultural familiar sobre el rendimiento."
+        ],
+        correct: 1,
+        explanation: "Los grupos de nivel dentro o fuera del aula, la diversidad de itinerarios, las expulsiones y el cambio forzoso de centro reproducen las desigualdades."
+      },
+      {
+        id: 21,
+        block: "bloque1",
+        topic: "Bloque 1 • Superación de Desigualdades",
+        question: "¿Cuál de las siguientes medidas organizativas de un centro contribuye directamente a SUPERAR las desigualdades educativas?",
+        options: [
+          "Derivar al alumnado disruptivo a otro centro educativo del distrito.",
+          "Organizar grupos heterogéneos con recursos adicionales y participación familiar.",
+          "Crear itinerarios diferenciados según el rendimiento desde primero de ESO.",
+          "Aplicar expulsiones disciplinarias reiteradas para mantener el orden del aula."
+        ],
+        correct: 1,
+        explanation: "Superar desigualdades requiere grupos heterogéneos con recursos adicionales, desdoblamientos heterogéneos, ampliación del tiempo de aprendizaje, participación familiar y más adultos en el aula."
+      },
+      {
+        id: 22,
+        block: "bloque1",
+        topic: "Bloque 1 • Constricciones Parentales",
+        question: "Unas familias de clase media eligen barrio y colegio concertado buscando que sus hijos se relacionen con entornos similares y accedan a determinadas redes. En el análisis de las socializaciones múltiples, esto corresponde a:",
+        options: [
+          "Constricciones del grupo de iguales basadas en la oposición al adulto.",
+          "Constricciones culturales parentales que condicionan barrio, escuela y comunidad.",
+          "Resistencia cultural frente a la homogeneización del currículo manifiesto.",
+          "Resocialización ocupacional propia de la sociedad informacional."
+        ],
+        correct: 1,
+        explanation: "Las constricciones culturales parentales incluyen cómo la familia incide en el tipo de barrio, escuela y comunidad en la que se socializa el menor."
+      },
+      {
+        id: 23,
+        block: "bloque1",
+        topic: "Bloque 1 • Niveles Macro y Micro",
+        question: "¿Qué diferencia el nivel 'Macro' del nivel 'Micro' dentro de las funciones educativo-formativas y académicas de la escuela?",
+        options: [
+          "El nivel Macro corresponde a las familias y el Micro al grupo de iguales.",
+          "El nivel Macro se refiere a las políticas educativas y el Micro al personal del centro.",
+          "El nivel Macro estudia la socialización primaria y el Micro la resocialización adulta.",
+          "El nivel Macro abarca las actividades extraescolares y el Micro el horario lectivo."
+        ],
+        correct: 1,
+        explanation: "Las funciones técnico-instrumentales y científicas requieren conocimiento experto en el nivel Macro (políticas educativas) y en el nivel Micro (personal docente del centro)."
+      },
+      {
+        id: 24,
+        block: "bloque1",
+        topic: "Bloque 1 • Función Reproductora",
+        question: "El hecho de que a un determinado nivel de estudios alcanzado (FP básica, Bachillerato, Universidad) le suela corresponder una posición concreta en la estructura ocupacional ilustra:",
+        options: [
+          "La función de guardia y custodia heredada de la industrialización.",
+          "La función reproductora de distribución de las posiciones sociales.",
+          "La superación definitiva de la división social del trabajo.",
+          "El impacto transformador de las redes sociales en la esfera privada."
+        ],
+        correct: 1,
+        explanation: "Desde las teorías sistémicas, la escuela distribuye posiciones sociales desiguales vinculando el nivel de estudios alcanzado con la estructura ocupacional."
+      },
+      {
+        id: 25,
+        block: "bloque1",
+        topic: "Bloque 1 • Cambio Social",
+        question: "Cuando un centro educativo incorpora nuevas metodologías dialógicas y abre sus aulas a agentes sociales para mejorar el rendimiento y la convivencia de todo el alumnado, está ejerciendo su:",
+        options: [
+          "Función conservadora de continuidad cultural tradicional.",
+          "Función de cambio y transformación social.",
+          "Función latente de control social y custodia.",
+          "Función de selección y jerarquización meritocrática."
+        ],
+        correct: 1,
+        explanation: "La función de cambio social busca democratizar el conocimiento y transformar las prácticas escolares para lograr mayor bienestar y mejores resultados para toda la población."
+      },
+
+      // --- BLOQUE 2: FAMILIA, SOCIALIZACIÓN PRIMARIA Y PARTICIPACIÓN COMUNITARIA (Preguntas 26 a 45) ---
+      {
+        id: 26,
+        block: "bloque2",
+        topic: "Bloque 2 • Socialización Primaria",
+        question: "Una niña pequeña aprende cómo funciona la sociedad y qué se espera de las personas observando cómo se tratan y actúan sus padres en casa. Este mecanismo muestra que la familia forma parte del:",
+        options: [
+          "Currículo manifiesto oficial del sistema educativo.",
+          "'Otro generalizado' a través del cual el menor abstrae la sociedad.",
+          "Proceso de socialización secundaria basado en criterios universalistas.",
+          "Capital social puente establecido entre instituciones externas."
+        ],
+        correct: 1,
+        explanation: "La familia constituye el primer 'otro generalizado' del niño: su abstracción inicial de cómo es la sociedad a partir de los modelos transmitidos afectivamente en el hogar."
+      },
+      {
+        id: 27,
+        block: "bloque2",
+        topic: "Bloque 2 • Socialización Primaria",
+        question: "¿Por qué se afirma que la socialización primaria es mucho más que un fenómeno cognoscitivo?",
+        options: [
+          "Porque exige superar pruebas académicas estandarizadas desde la infancia.",
+          "Porque se sustenta en la afectividad y en mecanismos de identificación con modelos.",
+          "Porque es idéntica en sus contenidos normativos en todas las culturas del mundo.",
+          "Porque se desarrolla exclusivamente mediante el uso de tecnologías digitales."
+        ],
+        correct: 1,
+        explanation: "La carga afectiva y la identificación psicológica con los familiares convierten la socialización primaria en el núcleo profundo sobre el que se edifica el resto."
+      },
+      {
+        id: 28,
+        block: "bloque2",
+        topic: "Bloque 2 • Desfamiliarización",
+        question: "Antiguamente, los abuelos, tíos y padres convivían juntos, cuidaban a los enfermos y enseñaban el oficio en casa; hoy las familias son más reducidas y delegan la educación y la salud en escuelas y hospitales. Este proceso se denomina:",
+        options: [
+          "Institucionalización del capital simbólico.",
+          "Desfamiliarización de la sociedad.",
+          "Etnocentrismo familiar nuclear.",
+          "Socialización preventiva comunitaria."
+        ],
+        correct: 1,
+        explanation: "La desfamiliarización describe el paso de la familia extensa a la nuclear y la transferencia de funciones antes familiares a instituciones especializadas (escuelas, hospitales)."
+      },
+      {
+        id: 29,
+        block: "bloque2",
+        topic: "Bloque 2 • Cambio Familiar",
+        question: "El aumento de hogares unipersonales, parejas sin hijos, divorcios y nuevas formas de convivencia en España se explica sociológicamente por:",
+        options: [
+          "La pérdida de autonomía individual en la elección del proyecto vital.",
+          "La individualización, la igualdad de género, los anticonceptivos y la secularización.",
+          "El retorno a las estructuras económicas propias de la sociedad agraria.",
+          "La prohibición legal de los modelos familiares tradicionales extensos."
+        ],
+        correct: 1,
+        explanation: "El cambio familiar responde a la mayor autonomía para definir el proyecto vital (individualización), el acceso femenino a universidad/empleo, anticonceptivos, divorcio y secularización."
+      },
+      {
+        id: 30,
+        block: "bloque2",
+        topic: "Bloque 2 • Nuevos Modelos Familiares",
+        question: "Dos personas mantienen una relación de pareja estable y duradera, pero deciden conservar cada una su propia vivienda y economía independiente. Este modelo familiar emergente se conoce como:",
+        options: [
+          "Familia extensa tradicional.",
+          "Modelo LAT (Living Apart Together).",
+          "Familia reconstruida.",
+          "Unidad doméstica estamental."
+        ],
+        correct: 1,
+        explanation: "LAT ('Living Apart Together') designa a las parejas estables que optan por vivir en domicilios separados, una de las nuevas formas de convivencia actuales."
+      },
+      {
+        id: 31,
+        block: "bloque2",
+        topic: "Bloque 2 • Nuevos Modelos Familiares",
+        question: "Una mujer divorciada con un hijo convive con un hombre viudo que aporta dos hijas de su matrimonio anterior. Este hogar corresponde al modelo de:",
+        options: [
+          "Familia monoparental.",
+          "Familia reconstruida.",
+          "Pareja LAT.",
+          "Familia extensa preindustrial."
+        ],
+        correct: 1,
+        explanation: "Las familias reconstruidas (o reconstituidas) se forman cuando al menos uno de los miembros de la pareja aporta hijos de una relación previa."
+      },
+      {
+        id: 32,
+        block: "bloque2",
+        topic: "Bloque 2 • Sociología de la Familia",
+        question: "En la sociedad contemporánea, el choque cotidiano entre el deseo de autonomía personal, la igualdad ante la ley y las exigencias de la convivencia amorosa provoca que:",
+        options: [
+          "Los seres humanos hayan dejado de buscar cualquier tipo de vínculo afectivo.",
+          "Las relaciones de pareja exijan negociar constantemente decisiones antes fijas.",
+          "El divorcio signifique el fin definitivo del interés por el amor en Occidente.",
+          "La familia nuclear tradicional recupere su monopolio histórico absoluto."
+        ],
+        correct: 1,
+        explanation: "La emancipación y la igualdad generan el 'normal caos del amor': las parejas deben negociar continuamente (vivienda, hijos, tiempos) al desaparecer las certezas tradicionales."
+      },
+      {
+        id: 33,
+        block: "bloque2",
+        topic: "Bloque 2 • Familia Tradicional",
+        question: "Respecto al origen de la 'familia tradicional' (padre, madre e hijos legitimados y unidos de por vida), el análisis sociológico demuestra que:",
+        options: [
+          "Es la única forma natural de familia que ha existido desde la prehistoria.",
+          "Es una construcción histórica relativamente tardía ligada al cristianismo y la industrialización.",
+          "Surgió en la década de los ochenta con la expansión de las tecnologías digitales.",
+          "Caracteriza exclusivamente a las sociedades cazadoras-recolectoras."
+        ],
+        correct: 1,
+        explanation: "La familia nuclear tradicional no es universal ni ahistórica, sino el resultado tardío de la influencia cristiana y de la transición hacia la sociedad industrial."
+      },
+      {
+        id: 34,
+        block: "bloque2",
+        topic: "Bloque 2 • Asociacionismo Familiar",
+        question: "Un colegio sustituye las siglas de su asociación de 'AMPA' a 'AFA' (Asociación de Familias de Alumnado). Este cambio terminológico responde a la necesidad de:",
+        options: [
+          "Reducir las competencias legales de los progenitores en el Consejo Escolar.",
+          "Reconocer e incluir toda la diversidad de modelos familiares existentes hoy.",
+          "Limitar la participación educativa únicamente a las madres del centro.",
+          "Adaptarse a las exigencias del currículo manifiesto de secundaria."
+        ],
+        correct: 1,
+        explanation: "El tránsito de APA a AMPA y posteriormente a AFA refleja la evolución social hacia la igualdad de género y la visibilización de la pluralidad familiar."
+      },
+      {
+        id: 35,
+        block: "bloque2",
+        topic: "Bloque 2 • Participación Familiar",
+        question: "En un instituto, la dirección convoca a las familias una vez al trimestre únicamente para comunicarles las fechas de evaluación y las normas aprobadas, sin espacio para debatir ni votar. Este tipo de participación es:",
+        options: [
+          "Participación decisiva.",
+          "Participación informativa.",
+          "Participación educativa.",
+          "Participación evaluativa."
+        ],
+        correct: 1,
+        explanation: "En la participación informativa las familias son meras receptoras de información sobre el funcionamiento y decisiones del centro, sin intervenir en ellas."
+      },
+      {
+        id: 36,
+        block: "bloque2",
+        topic: "Bloque 2 • Participación Familiar",
+        question: "Cuando representantes de las familias forman parte del Consejo Escolar, intervienen en la aprobación del proyecto educativo y realizan el seguimiento de cuentas del centro, ejercen una participación:",
+        options: [
+          "Informativa.",
+          "Decisiva.",
+          "Meramente consultiva.",
+          "Pasiva o espectadora."
+        ],
+        correct: 1,
+        explanation: "La participación decisiva implica formar parte de los órganos de toma de decisiones y participar en el seguimiento y rendición de cuentas de la escuela."
+      },
+      {
+        id: 37,
+        block: "bloque2",
+        topic: "Bloque 2 • Participación Familiar",
+        question: "Un grupo de madres, padres y abuelos entra semanalmente en las aulas de primaria y secundaria para dinamizar grupos interactivos y participar en talleres de lectura dialógica con el alumnado. Esto constituye participación:",
+        options: [
+          "Consultiva.",
+          "Educativa.",
+          "Informativa.",
+          "Burocrática."
+        ],
+        correct: 1,
+        explanation: "La participación educativa implica intervenir directamente en las actividades de aprendizaje del alumnado (dentro o fuera del aula) y en la propia formación de familiares."
+      },
+      {
+        id: 38,
+        block: "bloque2",
+        topic: "Bloque 2 • Participación Familiar",
+        question: "¿Qué diferencia la participación familiar 'Consultiva' de la 'Decisiva'?",
+        options: [
+          "La consultiva se da en casa y la decisiva exclusivamente en actividades extraescolares.",
+          "La consultiva tiene un impacto limitado sin poder vinculante, mientras que la decisiva otorga voto y control en los órganos de gobierno.",
+          "La consultiva implica evaluar exámenes y la decisiva asistir a reuniones informativas.",
+          "No existe diferencia real; ambas se limitan a recibir circulares del equipo directivo."
+        ],
+        correct: 1,
+        explanation: "La participación consultiva permite expresar opiniones en órganos legales con impacto limitado, mientras que la decisiva conlleva capacidad real de decisión y rendición de cuentas."
+      },
+      {
+        id: 39,
+        block: "bloque2",
+        topic: "Bloque 2 • Impacto Comunitario",
+        question: "Un centro situado en un barrio con alto paro y conflictividad abre sus puertas a la comunidad, organiza tertulias para familiares e incorpora voluntariado en las aulas heterogéneas. Según las investigaciones educativas, el resultado esperado es:",
+        options: [
+          "Un descenso del nivel académico debido a la entrada de personas no tituladas.",
+          "Una drástica reducción del absentismo y una mejora general del rendimiento y la convivencia.",
+          "Un aumento de la segregación intracentro al separarse el alumnado por niveles.",
+          "Un beneficio exclusivo para los estudiantes que ya tenían buenas calificaciones."
+        ],
+        correct: 1,
+        explanation: "Las evidencias demuestran que la participación educativa de familias y comunidad reduce el absentismo, mejora las competencias instrumentales, la convivencia y alfabetiza a las familias."
+      },
+      {
+        id: 40,
+        block: "bloque2",
+        topic: "Bloque 2 • Equidad y Familia",
+        question: "¿En qué tipo de alumnado produce un impacto transformador más acusado la participación educativa de las familias y la comunidad en la escuela?",
+        options: [
+          "En el alumnado procedente de familias con alto capital cultural institucionalizado.",
+          "En los grupos vulnerables, como minorías étnicas, lingüísticas y alumnado con discapacidad.",
+          "Exclusivamente en estudiantes matriculados en centros privados de élite.",
+          "En adolescentes sin ningún tipo de dificultad de aprendizaje o convivencia."
+        ],
+        correct: 1,
+        explanation: "Aunque beneficia a toda la comunidad educativa, su impacto es especialmente decisivo para superar desigualdades en grupos vulnerables."
+      },
+      {
+        id: 41,
+        block: "bloque2",
+        topic: "Bloque 2 • Formación de Familiares",
+        question: "Una escuela organiza cursos de alfabetización, idiomas y competencias digitales dirigidos a madres y padres del barrio. Esta actuación mejora el éxito escolar del alumnado porque:",
+        options: [
+          "Sustituye la responsabilidad del profesorado en la enseñanza de contenidos.",
+          "Transforma las interacciones culturales en el hogar y refuerza las altas expectativas.",
+          "Permite clasificar a las familias según su nivel de estudios previos.",
+          "Reduce el tiempo de aprendizaje del alumnado dentro del horario lectivo."
+        ],
+        correct: 1,
+        explanation: "La formación de familiares (participación educativa) eleva el nivel cultural del entorno doméstico, fomenta referentes positivos y mejora el rendimiento de los hijos."
+      },
+      {
+        id: 42,
+        block: "bloque2",
+        topic: "Bloque 2 • Comunidades de Aprendizaje",
+        question: "En un centro que funciona como Comunidad de Aprendizaje, surge un conflicto de convivencia en el patio. ¿Cómo se aborda desde la participación educativa de la comunidad?",
+        options: [
+          "Aplicando directamente la expulsión disciplinaria sin consultar a las partes.",
+          "Mediante la resolución dialógica de conflictos coordinando familia, escuela y barrio.",
+          "Ignorando el problema para evitar estigmatizar al alumnado implicado.",
+          "Separando definitivamente en aulas distintas a los grupos enfrentados."
+        ],
+        correct: 1,
+        explanation: "Las Comunidades de Aprendizaje emplean el modelo dialógico de prevención y resolución de conflictos, implicando a familia, escuela y entorno bajo altas expectativas."
+      },
+      {
+        id: 43,
+        block: "bloque2",
+        topic: "Bloque 2 • Aprendizaje-Servicio",
+        question: "Un instituto desarrolla proyectos de aprendizaje-servicio ('Aprender sirve') donde el alumnado aplica conocimientos curriculares para resolver necesidades solidarias de su entorno. Este enfoque refleja experiencias como:",
+        options: [
+          "El modelo de streaming para atención a la diversidad.",
+          "Redes de innovación y compromiso comunitario como RedEvolución.",
+          "La función conservadora de reproducción de jerarquías laborales.",
+          "El enfoque etnocentrista de asimilación cultural."
+        ],
+        correct: 1,
+        explanation: "Proyectos como RedEvolución articulan aprendizaje-servicio ('Aprender sirve'), innovación educativa y participación activa con la comunidad."
+      },
+      {
+        id: 44,
+        block: "bloque2",
+        topic: "Bloque 2 • Origen Familiar",
+        question: "En las sociedades occidentales modernas, aunque la posición social no se hereda jurídicamente al nacer como en los estamentos antiguos, el origen familiar sigue condicionando la trayectoria educativa principalmente a través de:",
+        options: [
+          "Las leyes estatales que reservan la universidad a determinados apellidos.",
+          "La transmisión desigual de capital cultural, recursos, implicación y expectativas.",
+          "La prohibición de que las familias trabajadoras participen en las AFAS.",
+          "La ausencia total de movilidad social entre generaciones."
+        ],
+        correct: 1,
+        explanation: "El origen familiar condiciona la socialización y el éxito escolar mediante el nivel socioeconómico, el capital cultural, la implicación y las expectativas familiares."
+      },
+      {
+        id: 45,
+        block: "bloque2",
+        topic: "Bloque 2 • Investigación Educativa",
+        question: "La evolución histórica del estudio científico sobre 'familia y éxito educativo' muestra que se ha pasado de:",
+        options: [
+          "Creer en la transformación escolar a defender hoy el determinismo biológico.",
+          "Centrarse en la reproducción (años 60) a demostrar hoy el poder transformador de la colaboración familia-escuela.",
+          "Estudiar la participación comunitaria a prohibirla en los centros públicos.",
+          "Analizar la diversidad familiar a imponer un único modelo de familia nuclear."
+        ],
+        correct: 1,
+        explanation: "Frente al pesimismo reproductor de los años 60, las perspectivas duales actuales demuestran el impacto positivo de la colaboración escuela-familia-comunidad."
+      },
+
+      // --- BLOQUE 3: SOCIEDAD DE LA INFORMACIÓN, CAPITALES, CURRÍCULO Y DESIGUALDAD (Preguntas 46 a 70) ---
+      {
+        id: 46,
+        block: "bloque3",
+        topic: "Bloque 3 • Formas de Capital",
+        question: "Un estudiante procede de una familia con muchos libros, acude habitualmente a museos, tiene un título de conservatorio y se expresa con gran soltura retórica en clase. Sociológicamente, estos elementos pertenecen al:",
+        options: [
+          "Capital económico.",
+          "Capital cultural (en sus estados objetivado, institucionalizado e incorporado).",
+          "Capital social puente.",
+          "Código lingüístico restringido."
+        ],
+        correct: 1,
+        explanation: "Se distinguen tres estados del capital cultural: objetivado (libros, obras de arte), institucionalizado (títulos) e incorporado (disposiciones y forma de expresarse)."
+      },
+      {
+        id: 47,
+        block: "bloque3",
+        topic: "Bloque 3 • Formas de Capital",
+        question: "Dos candidatos con idéntica titulación universitaria optan a un puesto directivo; uno lo consigue gracias a los contactos obtenidos en un club privado al que pertenece su familia. Este recurso ejemplifica el:",
+        options: [
+          "Capital cultural incorporado.",
+          "Capital social (relacional).",
+          "Código lingüístico elaborado.",
+          "Currículo manifiesto."
+        ],
+        correct: 1,
+        explanation: "El capital social es el conjunto de recursos vinculados a la posesión de una red duradera de relaciones y contactos institucionalizados."
+      },
+      {
+        id: 48,
+        block: "bloque3",
+        topic: "Bloque 3 • Formas de Capital",
+        question: "El honor, el prestigio o el carisma que permiten a una persona influir en la visión del mundo de los demás sin recurrir a la fuerza física constituyen el:",
+        options: [
+          "Capital económico.",
+          "Capital simbólico.",
+          "Capital objetivado.",
+          "Capital instrumental."
+        ],
+        correct: 1,
+        explanation: "El capital simbólico alude al prestigio, honor o carisma que legitima la autoridad e influencia social."
+      },
+      {
+        id: 49,
+        block: "bloque3",
+        topic: "Bloque 3 • Códigos Lingüísticos",
+        question: "En una familia, cuando un niño pregunta por qué no puede comer más dulces, recibe como respuesta autoritaria: 'Porque lo digo yo y punto'. En otra familia se le explica: 'Si comes demasiados te dolerán los dientes y perderás el apetito'. Esto ilustra respectivamente:",
+        options: [
+          "Código elaborado (orientado a la persona) y código restringido (orientado a la posición).",
+          "Código restringido (orientado a la posición) y código elaborado (orientado a la persona).",
+          "Currículo manifiesto y currículo oculto.",
+          "Capital social bonding y capital social bridging."
+        ],
+        correct: 1,
+        explanation: "El código restringido se vincula a familias orientadas a la posición (normas sin explicitar principios) y el elaborado a familias orientadas a la persona (razonamiento abstracto adaptado al contexto)."
+      },
+      {
+        id: 50,
+        block: "bloque3",
+        topic: "Bloque 3 • Códigos Lingüísticos",
+        question: "¿Por qué el uso del código lingüístico restringido suele traducirse en mayores dificultades escolares para el alumnado de clase trabajadora?",
+        options: [
+          "Porque es un lenguaje gramaticalmente defectuoso incapaz de expresar emociones.",
+          "Porque la institución escolar está estructurada y evalúa desde el código elaborado.",
+          "Porque el profesorado desconoce por completo el significado de las palabras cotidianas.",
+          "Porque las familias trabajadoras rechazan que sus hijos aprendan a leer."
+        ],
+        correct: 1,
+        explanation: "El código restringido no es inferior en sí mismo, sino que el código elaborado es el que se adecúa a las demandas abstractas de la escuela."
+      },
+      {
+        id: 51,
+        block: "bloque3",
+        topic: "Bloque 3 • Currículum Oculto",
+        question: "En un instituto, los timbres marcan rígidamente los cambios de hora, se premia la puntualidad, la obediencia silenciosa y el acatamiento de las jerarquías docentes. Aunque no figura como asignatura, este aprendizaje cotidiano forma parte del:",
+        options: [
+          "Currículum manifiesto.",
+          "Currículum oculto.",
+          "Aprendizaje dialógico.",
+          "Capital cultural objetivado."
+        ],
+        correct: 1,
+        explanation: "El currículo oculto abarca la interiorización implícita de disciplina, obediencia, jerarquías y relaciones de poder que no aparecen en el currículo oficial."
+      },
+      {
+        id: 52,
+        block: "bloque3",
+        topic: "Bloque 3 • Currículum Manifiesto",
+        question: "Cuando un currículo escolar organiza explícitamente los contenidos científicos y las competencias académicas oficiales que deben evaluarse cada curso, estamos ante el:",
+        options: [
+          "Currículum oculto.",
+          "Currículum manifiesto.",
+          "Efecto Pigmalión.",
+          "Streaming educativo."
+        ],
+        correct: 1,
+        explanation: "El currículo manifiesto corresponde a la enseñanza formal, explícita y oficial de conocimientos y competencias escolares."
+      },
+      {
+        id: 53,
+        block: "bloque3",
+        topic: "Bloque 3 • Cambio Cultural y Social",
+        question: "La difusión de nuevas herramientas digitales y valores de inmediatez (cambio cultural) acaba transformando las formas de trabajar, relacionarse y ejercer el poder en las instituciones (cambio social). Esta secuencia refleja que:",
+        options: [
+          "Los cambios sociales siempre ocurren al margen de las creencias y valores.",
+          "Los cambios culturales suelen traducirse en cambios sociales que redistribuyen roles y poder.",
+          "Las técnicas y las lenguas permanecen inalterables cuando cambia la economía.",
+          "Solo los cambios en el modo de coerción estatal modifican la vida cotidiana."
+        ],
+        correct: 1,
+        explanation: "Los cambios culturales (valores, creencias, rutinas técnicas) se transmiten por aprendizaje social y habitualmente generan cambios sociales (nuevos roles y distribución del poder)."
+      },
+      {
+        id: 54,
+        block: "bloque3",
+        topic: "Bloque 3 • Sociedad de Redes",
+        question: "En la evolución histórica de las sociedades según su modo de producción, coacción y legitimación, ¿qué rasgo distingue a la 'Sociedad de Redes' actual frente a la 'Sociedad Clasista Industrial'?",
+        options: [
+          "El paso de una economía informacional a una economía agrícola de subsistencia.",
+          "Una producción globalizada basada en la información, instituciones supraestatales y legitimación vía Internet.",
+          "La sustitución de la ciencia y de Internet por la comunicación simbólica oral.",
+          "La desaparición total de las desigualdades económicas entre países y clases."
+        ],
+        correct: 1,
+        explanation: "Frente a la sociedad industrial (fábricas, Estado-nación, ciencia), la Sociedad de Redes se articula en torno a la información global, instituciones supraestatales e Internet."
+      },
+      {
+        id: 55,
+        block: "bloque3",
+        topic: "Bloque 3 • Economía Informacional",
+        question: "Una empresa textil diseña sus prendas en tiempo real conectando en línea los datos de venta de sus tiendas, sus proveedores internacionales y su logística sin depender de grandes almacenes rígidos. Este funcionamiento ejemplifica:",
+        options: [
+          "El modelo fordista clásico de cadena de montaje estandarizada.",
+          "El modelo de organización en red propio de la Sociedad de la Información.",
+          "El capitalismo mercantil precapitalista basado en gremios locales.",
+          "Una estructura económica estamental de excedente mínimo."
+        ],
+        correct: 1,
+        explanation: "Frente al fordismo industrial, la economía red articula directamente en línea proveedores, producción y mercado con gran flexibilidad."
+      },
+      {
+        id: 56,
+        block: "bloque3",
+        topic: "Bloque 3 • Exclusión en la SI",
+        question: "En la Sociedad de la Información, un trabajador con escasa formación queda desempleado y sufre exclusión social porque no sabe filtrar información fiable, trabajar en red ni adaptarse a tareas cambiantes. Este fenómeno muestra que:",
+        options: [
+          "La tecnología ha eliminado la necesidad de cualquier competencia intelectual.",
+          "La falta de habilidades para procesar información y la rigidez generan nuevas formas de exclusión.",
+          "El nivel educativo ya no guarda relación alguna con la tasa de desempleo.",
+          "Todos los sectores sociales tienen idénticas oportunidades de desarrollar competencias digitales."
+        ],
+        correct: 1,
+        explanation: "En la sociedad informacional, habilidades como seleccionar y procesar información, autonomía y flexibilidad son imprescindibles, creando nuevas brechas de exclusión."
+      },
+      {
+        id: 57,
+        block: "bloque3",
+        topic: "Bloque 3 • Fases de la SI",
+        question: "Durante la primera fase de la Sociedad de la Información ('Darwinismo Social'), las políticas educativas y laborales tendieron a:",
+        options: [
+          "Garantizar el acceso universal y gratuito de toda la población a las TIC.",
+          "Seleccionar a los 'mejores', dualizar la sociedad y aumentar la brecha entre incluidos y excluidos.",
+          "Eliminar el desempleo en los sectores con menor cualificación académica.",
+          "Fomentar la inclusión de las personas mayores y migrantes en la economía digital."
+        ],
+        correct: 1,
+        explanation: "La fase de Darwinismo Social implicó una selección competitiva que agravó las desigualdades Norte-Sur y el paro por falta de competencias informacionales."
+      },
+      {
+        id: 58,
+        block: "bloque3",
+        topic: "Bloque 3 • Fases de la SI",
+        question: "¿Qué factores impulsaron el tránsito desde el Darwinismo Social hacia una 'Sociedad de la Información para todas las personas'?",
+        options: [
+          "La desaparición de los movimientos sociales y el aislamiento de los países pobres.",
+          "La extensión del capitalismo informacional, los movimientos sociales y la necesidad de incluir a migrantes y mayores.",
+          "El regreso al trabajo manual agrícola como motor económico principal.",
+          "La reducción de la esperanza de vida en las sociedades occidentales."
+        ],
+        correct: 1,
+        explanation: "La democratización de la SI respondió tanto a presiones sociales como a la necesidad económica de integrar a toda la población (envejecimiento, inmigración) en el uso de TIC."
+      },
+      {
+        id: 59,
+        block: "bloque3",
+        topic: "Bloque 3 • Educación, Empleo y Género",
+        question: "Al analizar la relación entre nivel educativo, empleo y género en España, se observa que:",
+        options: [
+          "El paro aumenta conforme mayor es el nivel de estudios alcanzado.",
+          "A mayor nivel educativo disminuye el paro, pero las mujeres sufren mayor desempleo en todos los niveles.",
+          "Las mujeres tienen tasas de paro inferiores a los hombres en la educación superior.",
+          "El nivel educativo solo influye en el empleo masculino, pero no en el femenino."
+        ],
+        correct: 1,
+        explanation: "Los datos confirman que la formación reduce el desempleo y mejora la calidad del empleo, pero persiste una brecha de género en todos los niveles educativos."
+      },
+      {
+        id: 60,
+        block: "bloque3",
+        topic: "Bloque 3 • Nuevo Rol Docente",
+        question: "Un docente de secundaria deja de dictar apuntes cerrados porque el alumnado accede al instante a múltiples fuentes en Internet, y orienta su clase a enseñar cómo contrastar, analizar y aplicar críticamente esos datos. Este docente asume el rol de:",
+        options: [
+          "Transmisor unidireccional del conocimiento legítimo.",
+          "Educo-comunicador y gestor del aprendizaje.",
+          "Agente de custodia disciplinaria del currículo oculto.",
+          "Evaluador estandarizado de competencias memorísticas."
+        ],
+        correct: 1,
+        explanation: "En la Sociedad de la Información, el profesorado pasa de mero transmisor a educo-comunicador y gestor del aprendizaje, actualizando saberes junto al alumnado."
+      },
+      {
+        id: 61,
+        block: "bloque3",
+        topic: "Bloque 3 • Aprender a Aprender",
+        question: "Dado que la mayor parte de las competencias técnicas adquiridas al inicio de una carrera quedarán obsoletas antes de la jubilación, la escuela debe priorizar que el alumnado desarrolle:",
+        options: [
+          "La memorización mecánica de datos enciclopédicos cerrados.",
+          "La capacidad de aprender a aprender, la autonomía, la interactividad y el trabajo en grupo.",
+          "El estudio individual aislado sin uso de herramientas tecnológicas.",
+          "La especialización rígida en un único oficio para toda la vida."
+        ],
+        correct: 1,
+        explanation: "Ante la rápida obsolescencia del conocimiento, resulta vital formar en 'aprender a aprender', compromiso, interactividad y cooperación."
+      },
+      {
+        id: 62,
+        block: "bloque3",
+        topic: "Bloque 3 • Diferencia vs Desigualdad",
+        question: "Sociológicamente, ¿por qué las 'diferencias' humanas (de origen, sexo o cultura) no equivalen automáticamente a 'desigualdad'?",
+        options: [
+          "Porque todas las sociedades tratan exactamente igual a todos sus miembros.",
+          "Porque la diferencia es heterogeneidad natural, mientras que la desigualdad es una jerarquía arbitraria construida socialmente.",
+          "Porque las diferencias son económicas y las desigualdades son exclusivamente biológicas.",
+          "Porque la desigualdad desaparece en cuanto se reconoce la diversidad cultural."
+        ],
+        correct: 1,
+        explanation: "Toda sociedad es heterogénea (diferencias), pero la desigualdad surge cuando la estructura social convierte arbitrariamente ciertas diferencias en relaciones de superioridad e inferioridad."
+      },
+      {
+        id: 63,
+        block: "bloque3",
+        topic: "Bloque 3 • Expectativas Docentes",
+        question: "Un profesor asume inconscientemente que el alumnado de origen inmigrante de su clase tiene menor capacidad intelectual, por lo que les exige menos y apenas les pregunta; al final de curso, ese grupo obtiene peores notas. Este fenómeno ilustra:",
+        options: [
+          "El enfoque dialógico intercultural.",
+          "El Efecto Pigmalión negativo derivado de las bajas expectativas docentes.",
+          "La participación decisiva de las familias en el aula.",
+          "La superación de las concepciones edistas."
+        ],
+        correct: 1,
+        explanation: "El Efecto Pigmalión muestra cómo las expectativas del docente (bajas o altas) sobre alumnado de minorías o clases bajas condicionan directamente sus resultados escolares."
+      },
+      {
+        id: 64,
+        block: "bloque3",
+        topic: "Bloque 3 • Desigualdad de Género",
+        question: "Aunque las chicas obtienen mejores tasas de titulación y menor abandono escolar que los chicos, al llegar al mundo laboral encuentran más obstáculos para acceder a puestos directivos. Este fenómeno se denomina:",
+        options: [
+          "Segregación intracentro.",
+          "Techo de cristal.",
+          "Darwinismo social educativo.",
+          "Código lingüístico restringido."
+        ],
+        correct: 1,
+        explanation: "El techo de cristal designa las barreras invisibles que dificultan el acceso de las mujeres a puestos de responsabilidad y poder tras su éxito académico."
+      },
+      {
+        id: 65,
+        block: "bloque3",
+        topic: "Bloque 3 • Corrientes Feministas",
+        question: "Un colectivo feminista plantea que no basta con lograr la igualdad ante la ley, sino que es necesario transformar las raíces culturales y simbólicas del patriarcado que estructuran la sociedad. Esta postura corresponde al:",
+        options: [
+          "Feminismo liberal.",
+          "Feminismo radical.",
+          "Etnocentrismo institucional.",
+          "Funcionalismo estructural."
+        ],
+        correct: 1,
+        explanation: "Mientras el feminismo liberal busca igualdad legal y de oportunidades dentro del sistema, el feminismo radical cuestiona las estructuras patriarcales profundas."
+      },
+      {
+        id: 66,
+        block: "bloque3",
+        topic: "Bloque 3 • Corrientes Feministas",
+        question: "Al analizar la situación de una mujer gitana con discapacidad en el mercado laboral, se observa que sufre discriminaciones específicas donde se cruzan género, etnia y capacidad. El enfoque que estudia esta confluencia de ejes de opresión es el:",
+        options: [
+          "Feminismo liberal.",
+          "Feminismo interseccional.",
+          "Relativismo cultural.",
+          "Capitalismo mercantil."
+        ],
+        correct: 1,
+        explanation: "El feminismo interseccional analiza cómo interactúan múltiples identidades y ejes de opresión (género, clase, etnia, discapacidad) en la justicia social."
+      },
+      {
+        id: 67,
+        block: "bloque3",
+        topic: "Bloque 3 • Segregación Escolar",
+        question: "En una ciudad, las familias con mayor renta concentran a sus hijos en determinados colegios mientras un colegio público del barrio queda compuesto casi exclusivamente por alumnado vulnerable. Esto constituye un ejemplo de:",
+        options: [
+          "Segregación intracentro.",
+          "Segregación intercentro.",
+          "Agrupación heterogénea inclusiva.",
+          "Participación educativa comunitaria."
+        ],
+        correct: 1,
+        explanation: "La segregación intercentro es la distribución desigual del alumnado entre distintas escuelas (públicas/privadas o guetización de centros) según clase social u origen."
+      },
+      {
+        id: 68,
+        block: "bloque3",
+        topic: "Bloque 3 • Segregación Escolar",
+        question: "Dentro de un mismo instituto, la dirección divide al alumnado de 2º de ESO en tres clases según sus notas: grupo A (excelentes), grupo B (medios) y grupo C (rezagados). Esta práctica se denomina:",
+        options: [
+          "Segregación intercentro.",
+          "Segregación intracentro.",
+          "Desdoblamiento heterogéneo.",
+          "Inclusión educativa."
+        ],
+        correct: 1,
+        explanation: "La segregación intracentro separa al alumnado dentro del mismo centro educativo en función de su nivel o rendimiento académico, aumentando el riesgo de exclusión."
+      },
+      {
+        id: 69,
+        block: "bloque3",
+        topic: "Bloque 3 • Enfoques del Capital Social",
+        question: "Mientras un enfoque sostiene que las redes sociales y comunitarias de la escuela permiten compensar las carencias de origen del alumnado humilde, otro advierte que las clases altas usan sus contactos para multiplicar su poder y distinción. Estos dos enfoques sobre el capital social corresponden respectivamente a:",
+        options: [
+          "Consenso funcionalista y funciones latentes.",
+          "Función compensadora comunitaria y reproducción del poder de clase.",
+          "Códigos lingüísticos y currículo oculto.",
+          "Pedagogía liberadora y microsociedad del aula."
+        ],
+        correct: 1,
+        explanation: "La perspectiva compensadora enfatiza el potencial del capital social comunitario para suplir carencias heredadas, mientras la perspectiva reproductora subraya cómo las élites multiplican su poder mediante redes."
+      },
+      {
+        id: 70,
+        block: "bloque3",
+        topic: "Bloque 3 • Determinantes Escolares",
+        question: "En la clasificación de determinantes del éxito o fracaso escolar, ¿cuál de los siguientes factores pertenece a los 'determinantes escolares' y NO a los 'sociales y personales'?",
+        options: [
+          "El estatus socioeconómico y el nivel educativo de los progenitores.",
+          "La gestión del aula, la ratio y las políticas de distribución intercentro.",
+          "La pertenencia a una minoría étnica o lingüística.",
+          "Las expectativas culturales de la familia sobre sus hijos."
+        ],
+        correct: 1,
+        explanation: "Los determinantes escolares incluyen el papel del docente, la gestión del aula/recursos, las políticas educativas y las reformas; familia, estatus, etnia y género son sociales/personales."
+      },
+
+      // --- BLOQUE 4: MULTICULTURALISMO, CONVIVENCIA, GÉNERO Y PREVENCIÓN DE LA VIOLENCIA (Preguntas 71 a 105) ---
+      {
+        id: 71,
+        block: "bloque4",
+        topic: "Bloque 4 • Racismo y Discriminación",
+        question: "Un vecino afirma: 'Todos los jóvenes de ese colectivo son conflictivos' (idea), siente rechazo y desconfianza hacia ellos (emoción) y finalmente se niega a alquilarles un piso (conducta). Estos tres pasos ilustran respectivamente:",
+        options: [
+          "Prejuicio, discriminación y estereotipo.",
+          "Estereotipo (cognitivo), prejuicio (emocional) y discriminación (actitudinal).",
+          "Etnocentrismo, relativismo e interculturalidad.",
+          "Inclusión, mixture y streaming."
+        ],
+        correct: 1,
+        explanation: "El proceso racista articula estereotipos (lo que pienso), prejuicios (lo que siento) y discriminación/xenofobia (cómo actúo)."
+      },
+      {
+        id: 72,
+        block: "bloque4",
+        topic: "Bloque 4 • Chivo Expiatorio",
+        question: "Cuando una persona utiliza el argumento de que 'los inmigrantes nos quitan el trabajo y las ayudas' para explicar el paro estructural, está recurriendo al mecanismo sociológico de:",
+        options: [
+          "La igualdad de las diferencias.",
+          "El chivo expiatorio.",
+          "La socialización preventiva.",
+          "El acuerdo intersubjetivo."
+        ],
+        correct: 1,
+        explanation: "El mecanismo del chivo expiatorio culpabiliza a minorías o inmigrantes de problemas estructurales como el desempleo o la escasez de recursos."
+      },
+      {
+        id: 73,
+        block: "bloque4",
+        topic: "Bloque 4 • Multiculturalidad vs Interculturalidad",
+        question: "En un barrio conviven familias autóctonas y de varios países; cada grupo celebra sus fiestas por separado, compra en sus propios comercios y apenas se relacionan entre sí en la escuela. Esta situación describe:",
+        options: [
+          "Interculturalidad.",
+          "Multiculturalidad.",
+          "Asimilación etnocentrista.",
+          "Radicalización democrática."
+        ],
+        correct: 1,
+        explanation: "La multiculturalidad refleja la coexistencia de varias culturas en un mismo espacio sin que exista intercambio ni enriquecimiento mutuo."
+      },
+      {
+        id: 74,
+        block: "bloque4",
+        topic: "Bloque 4 • Multiculturalidad vs Interculturalidad",
+        question: "Un centro educativo organiza espacios de diálogo igualitario donde familias y alumnado de diversas culturas comparten sus saberes y consensúan normas comunes transformándose mutuamente. Esta práctica representa la:",
+        options: [
+          "Multiculturalidad estática.",
+          "Interculturalidad.",
+          "Etnocentrismo escolar.",
+          "Relativismo aislacionista."
+        ],
+        correct: 1,
+        explanation: "La interculturalidad implica interacción positiva, diálogo en igualdad y enriquecimiento mutuo entre culturas diversas."
+      },
+      {
+        id: 75,
+        block: "bloque4",
+        topic: "Bloque 4 • Etnocentrismo",
+        question: "Una persona juzga las costumbres de otras culturas como atrasadas o inferiores tomando su propia forma de vida occidental como la única 'normal' y civilizada. Esta actitud se denomina:",
+        options: [
+          "Relativismo cultural.",
+          "Etnocentrismo.",
+          "Interculturalidad crítica.",
+          "Enfoque dialógico."
+        ],
+        correct: 1,
+        explanation: "El etnocentrismo erige la propia cultura como patrón de normalidad desde el cual se valora y jerarquiza a las demás."
+      },
+      {
+        id: 76,
+        block: "bloque4",
+        topic: "Bloque 4 • Relativismo Cultural",
+        question: "Un educador defiende que no se debe animar a las adolescentes de una minoría a continuar estudiando secundaria porque 'es su tradición cultural y cualquier influencia externa destruiría su identidad'. Esta postura ejemplifica el:",
+        options: [
+          "Enfoque dialógico emancipador.",
+          "Relativismo cultural (vinculado al racismo posmoderno).",
+          "Racismo biológico clásico.",
+          "Modelo de inclusión educativa."
+        ],
+        correct: 1,
+        explanation: "El relativismo cultural aprueba todas las expresiones de cada cultura rechazando el intercambio, lo que en la práctica frena oportunidades de emancipación."
+      },
+      {
+        id: 77,
+        block: "bloque4",
+        topic: "Bloque 4 • Racismo Posmoderno",
+        question: "¿En qué se diferencia el 'racismo posmoderno' del 'racismo moderno'?",
+        options: [
+          "El posmoderno defiende la superioridad biológica de una raza y el moderno la rechaza.",
+          "El posmoderno niega la superioridad racial pero justifica la desigualdad como 'rasgos culturales'.",
+          "El posmoderno busca la asimilación forzosa y el moderno la igualdad de derechos.",
+          "No existe diferencia alguna; ambos conceptos emplean argumentos exclusivamente genéticos."
+        ],
+        correct: 1,
+        explanation: "Mientras el racismo moderno se basa en razas superiores/inferiores y asimilación, el posmoderno incide en la diferencia y atribuye a la 'cultura' situaciones causadas por la desigualdad."
+      },
+      {
+        id: 78,
+        block: "bloque4",
+        topic: "Bloque 4 • Racismo Posmoderno",
+        question: "Un sociólogo afirma que la alta tasa de abandono escolar de un grupo minoritario no es un problema de exclusión, sino 'un rasgo valioso de su cultura libre frente a la escuela'. Este argumento ilustra:",
+        options: [
+          "El enfoque dialógico intercultural.",
+          "El racismo posmoderno.",
+          "La teoría de la resistencia emancipadora.",
+          "La participación decisiva de la comunidad."
+        ],
+        correct: 1,
+        explanation: "Presentar como 'elección o esencia cultural' una situación derivada de la desigualdad educativa es el núcleo del racismo posmoderno."
+      },
+      {
+        id: 79,
+        block: "bloque4",
+        topic: "Bloque 4 • Organización del Aula",
+        question: "En un colegio hay dos docentes disponibles para un curso de 25 alumnos con diversidad cultural. Si sacan a 5 alumnos con dificultades fuera del aula con un profesor mientras los otros 20 se quedan con el otro, están aplicando:",
+        options: [
+          "Inclusión.",
+          "Streaming.",
+          "Mixture.",
+          "Grupos interactivos."
+        ],
+        correct: 1,
+        explanation: "El streaming separa al alumnado etiquetado como 'diferente' o 'difícil' en otro grupo/aula, generando segregación camuflada de atención a la diversidad."
+      },
+      {
+        id: 80,
+        block: "bloque4",
+        topic: "Bloque 4 • Organización del Aula",
+        question: "Si esos mismos dos docentes permanecen juntos dentro del aula ordinaria trabajando con los 25 alumnos organizados en equipos heterogéneos, el modelo organizativo es:",
+        options: [
+          "Mixture.",
+          "Streaming.",
+          "Inclusión.",
+          "Segregación intercentro."
+        ],
+        correct: 2,
+        explanation: "La inclusión emplea los recursos humanos adicionales dentro del aula ordinaria con agrupaciones heterogéneas, logrando mejores resultados académicos y de convivencia."
+      },
+      {
+        id: 81,
+        block: "bloque4",
+        topic: "Bloque 4 • Organización del Aula",
+        question: "En la organización escolar denominada 'Mixture', ¿cómo se gestiona el aula ante la diversidad?",
+        options: [
+          "Un solo profesor atiende en solitario a todo el grupo heterogéneo sin apoyos adicionales.",
+          "Dos profesores se reparten al alumnado en dos aulas separadas según su nivel.",
+          "Familiares y voluntariado entran al aula ordinaria para dinamizar grupos.",
+          "Se establecen cuotas máximas de alumnado extranjero por cada centro."
+        ],
+        correct: 0,
+        explanation: "Mixture representa el aula tradicional de un único docente con un grupo diverso sin refuerzo de recursos humanos en el aula."
+      },
+      {
+        id: 82,
+        block: "bloque4",
+        topic: "Bloque 4 • Enfoque Dialógico",
+        question: "El enfoque de gestión de la multiculturalidad basado en el lema 'somos diferentes y somos iguales', que acuerda normas mediante el diálogo libre e igualitario, es el:",
+        options: [
+          "Enfoque etnocentrista.",
+          "Enfoque relativista.",
+          "Enfoque dialógico.",
+          "Enfoque asimilacionista."
+        ],
+        correct: 2,
+        explanation: "El enfoque dialógico supera etnocentrismo y relativismo articulando igualdad y diferencia mediante acuerdos intersubjetivos y defensa de la emancipación."
+      },
+      {
+        id: 83,
+        block: "bloque4",
+        topic: "Bloque 4 • Actuaciones Educativas de Éxito",
+        question: "Dentro de una Comunidad de Aprendizaje, el alumnado lee obras de la literatura clásica universal y debate en igualdad sobre ellas interpretando sus significados desde sus propias vidas. Esta Actuación Educativa de Éxito se llama:",
+        options: [
+          "Streaming por niveles.",
+          "Tertulias Dialógicas.",
+          "Evaluación consultiva.",
+          "Currículum oculto."
+        ],
+        correct: 1,
+        explanation: "Las Tertulias Dialógicas constituyen una de las Actuaciones Educativas de Éxito junto a los Grupos Interactivos y la formación de familiares."
+      },
+      {
+        id: 84,
+        block: "bloque4",
+        topic: "Bloque 4 • Violencia de Género",
+        question: "Un chico adolescente revisa constantemente el teléfono móvil de su pareja y le exige saber dónde está en cada momento; ella lo acepta pensando que 'si me vigila es porque me quiere y me protege'. Este caso refleja:",
+        options: [
+          "Una relación igualitaria basada en la comunicación intersubjetiva.",
+          "La normalización del control y los celos bajo mitos del amor romántico.",
+          "Un conflicto resuelto mediante el aprendizaje dialógico.",
+          "La ausencia de violencia al no existir agresión física directa."
+        ],
+        correct: 1,
+        explanation: "Controlar el móvil y justificar la vigilancia como 'protección' o 'amor' son indicadores tempranos de violencia de género normalizados por tópicos culturales."
+      },
+      {
+        id: 85,
+        block: "bloque4",
+        topic: "Bloque 4 • Violencia de Género en Jóvenes",
+        question: "Frente a la creencia popular de que la violencia de género es un problema exclusivo de matrimonios adultos estables, las investigaciones sociológicas demuestran que:",
+        options: [
+          "Solo ocurre cuando existe convivencia económica durante más de diez años.",
+          "Tiene una alta incidencia en adolescentes y es incluso más frecuente en parejas esporádicas.",
+          "Las relaciones esporádicas están libres de dinámicas de dominio y sumisión.",
+          "La prevención en secundaria es inútil porque el deseo es puramente biológico."
+        ],
+        correct: 1,
+        explanation: "Los estudios muestran un fuerte aumento en menores de 18 años y una mayor frecuencia de violencia y atracción hacia perfiles agresivos en relaciones esporádicas."
+      },
+      {
+        id: 86,
+        block: "bloque4",
+        topic: "Bloque 4 • Violencia Sexual Juvenil",
+        question: "Una explicación sociológica clave sobre el aumento de agresiones sexuales grupales entre jóvenes señala la combinación de:",
+        options: [
+          "El exceso de tutorías sobre igualdad y la falta de exámenes tipo test.",
+          "El consumo temprano de pornografía (dominio-sumisión), alcohol y modelos mediáticos.",
+          "La desaparición de las redes sociales y el regreso a la familia extensa.",
+          "La prohibición del ocio nocturno en los municipios urbanos."
+        ],
+        correct: 1,
+        explanation: "El temario destaca la multicausalidad: pornografía temprana basada en dominio-sumisión, consumo de alcohol/drogas y socialización en modelos coercitivos."
+      },
+      {
+        id: 87,
+        block: "bloque4",
+        topic: "Bloque 4 • Socialización de la Atracción",
+        question: "Una joven comenta en un debate: 'Me doy cuenta de que los chicos que me tratan bien me parecen aburridos y solo me atraen los chulitos que me tratan mal'. Desde la teoría de la socialización preventiva, esto demuestra que:",
+        options: [
+          "La atracción sexual es un instinto genético imposible de modificar.",
+          "El amor y la atracción son construcciones sociales aprendidas en las interacciones.",
+          "Las mujeres prefieren biológicamente la sumisión en las relaciones de pareja.",
+          "La escuela no debe analizar canciones, series ni películas adolescentes."
+        ],
+        correct: 1,
+        explanation: "El amor es social: si la atracción hacia modelos violentos se aprende mediante interacciones con medios e iguales, también puede transformarse mediante el diálogo."
+      },
+      {
+        id: 88,
+        block: "bloque4",
+        topic: "Bloque 4 • Modelos Mediáticos",
+        question: "¿Por qué las ficciones juveniles y letras musicales que presentan al 'chico malo, agresivo y controlador' como irresistible constituyen un factor de riesgo de violencia de género?",
+        options: [
+          "Porque reducen el interés del alumnado por las asignaturas científicas.",
+          "Porque asocian el atractivo y el deseo con la violencia y el dominio.",
+          "Porque fomentan que los adolescentes rechacen cualquier relación afectiva.",
+          "Porque promueven el relativismo cultural en las aulas multiculturales."
+        ],
+        correct: 1,
+        explanation: "La socialización en modelos de atracción que vinculan deseo con violencia ('chicos malos') y sumisión femenina está en la raíz de la violencia de género."
+      },
+      {
+        id: 89,
+        block: "bloque4",
+        topic: "Bloque 4 • Dinámica Grupal del Bullying",
+        question: "En una clase, varios alumnos aíslan sistemáticamente a un compañero ridiculizándolo en redes sociales y excluyéndolo de los trabajos porque no encaja en las jerarquías de fuerza y popularidad del grupo. Este fenómeno muestra que el bullying:",
+        options: [
+          "Es un conflicto aislado entre dos individuos sin relación con el grupo.",
+          "Tiene una dinámica grupal ligada a jerarquías internas y esquemas de dominio-sumisión.",
+          "Solo ocurre cuando el profesorado aplica agrupaciones heterogéneas.",
+          "Desaparece espontáneamente si los espectadores guardan silencio."
+        ],
+        correct: 1,
+        explanation: "El bullying suele ser una práctica grupal contra quien es percibido fuera de la norma o jerarquía del grupo de iguales, sostenida por esquemas de dominio-sumisión."
+      },
+      {
+        id: 90,
+        block: "bloque4",
+        topic: "Bloque 4 • Roles ante el Bullying",
+        question: "En el patio del instituto, un grupo acosa a un estudiante mientras veinte compañeros observan sin hacer nada por miedo a convertirse también en objetivo de los agresores. Estos observadores pasivos se denominan:",
+        options: [
+          "Upstanders.",
+          "Bystanders.",
+          "Educo-comunicadores.",
+          "Agentes de cambio."
+        ],
+        correct: 1,
+        explanation: "Los bystanders son los espectadores que evitan apoyar a la víctima, muchas veces por temor a sufrir represalias."
+      },
+      {
+        id: 91,
+        block: "bloque4",
+        topic: "Bloque 4 • Acoso de Segundo Grado",
+        question: "Una alumna defiende públicamente a un compañero que sufre ciberacoso y, a raíz de ello, los agresores empiezan a insultarla y aislarla también a ella. Lo que sufre esta alumna se denomina:",
+        options: [
+          "Segregación intracentro.",
+          "Acoso escolar de segundo grado.",
+          "Efecto Pigmalión inverso.",
+          "Desfamiliarización secundaria."
+        ],
+        correct: 1,
+        explanation: "El acoso de segundo grado es el hostigamiento dirigido contra quienes apoyan o defienden a las víctimas de bullying."
+      },
+      {
+        id: 92,
+        block: "bloque4",
+        topic: "Bloque 4 • Redes de Apoyo",
+        question: "Para evitar el acoso de segundo grado y lograr que los espectadores pasivos (bystanders) se conviertan en defensores activos (upstanders), un centro debe:",
+        options: [
+          "Pedir a cada alumno que se enfrente en solitario a los agresores fuera del centro.",
+          "Crear redes de apoyo institucional entre iguales como Clubes de Valientes o Ciberayudantes.",
+          "Prohibir que el alumnado hable de los conflictos durante las sesiones de tutoría.",
+          "Expulsar únicamente a la víctima para protegerla en otro instituto."
+        ],
+        correct: 1,
+        explanation: "Las redes de solidaridad entre iguales (Clubes de Valientes, Ciberayudantes) protegen a quienes defienden a las víctimas y vacían de atractivo social al agresor."
+      },
+      {
+        id: 93,
+        block: "bloque4",
+        topic: "Bloque 4 • Tipos de Bullying",
+        question: "¿Qué diferencia el 'bullying relacional' del 'bullying físico' dentro del bullying tradicional?",
+        options: [
+          "El relacional ocurre solo en Internet y el físico exclusivamente fuera del horario escolar.",
+          "El relacional busca dañar la reputación y aislar socialmente, mientras el físico implica agresión corporal.",
+          "El relacional lo ejerce el profesorado y el físico únicamente las familias.",
+          "No existe diferencia; ambos conceptos designan agresiones a través del teléfono móvil."
+        ],
+        correct: 1,
+        explanation: "Dentro del bullying tradicional, el físico supone agresión material/corporal y el relacional opera mediante exclusión, rumores y aislamiento social."
+      },
+      {
+        id: 94,
+        block: "bloque4",
+        topic: "Bloque 4 • Socialización Preventiva",
+        question: "En lugar de esperar a que ocurra una agresión grave para abrir un expediente disciplinario, el equipo docente analiza desde inicio de curso cómo se forman los subgrupos y fomenta la cooperación heterogénea. Esta estrategia responde a la:",
+        options: [
+          "Función latente de selección meritocrática.",
+          "Socialización preventiva de la violencia escolar.",
+          "Perspectiva sistémica de reproducción social.",
+          "Gestión del aula mediante el modelo Mixture."
+        ],
+        correct: 1,
+        explanation: "La socialización preventiva interviene antes de que surja el conflicto analizando la construcción del grupo y promoviendo la corresponsabilidad comunitaria."
+      },
+      {
+        id: 95,
+        block: "bloque4",
+        topic: "Bloque 4 • Corresponsabilidad Comunitaria",
+        question: "El refrán 'para educar a un niño hace falta toda una tribu' se emplea en el análisis de la convivencia escolar para subrayar el principio de:",
+        options: [
+          "Autoridad exclusiva del docente dentro de un aula cerrada.",
+          "Corresponsabilidad y trabajo en red de toda la comunidad educativa.",
+          "Segregación del alumnado conflictivo en centros especializados.",
+          "Relativismo cultural ante las normas de convivencia del barrio."
+        ],
+        correct: 1,
+        explanation: "Prevenir la violencia exige corresponsabilidad, diálogo y trabajo en red entre profesorado, alumnado, familias y entorno."
+      },
+      {
+        id: 96,
+        block: "bloque4",
+        topic: "Bloque 4 • Aprendizaje Dialógico",
+        question: "En una sesión de tutoría, el alumnado analiza letras de reggaetón, escenas de series juveniles y mitos sobre el amor romántico mediante debate igualitario en pequeños grupos. Esta actividad aplica la:",
+        options: [
+          "Socialización preventiva de la violencia de género mediante aprendizaje dialógico.",
+          "Transmisión unidireccional del currículo manifiesto académico.",
+          "Asimilación cultural propia del racismo moderno.",
+          "Teoría de la elección racional puramente económica."
+        ],
+        correct: 0,
+        explanation: "El debate dialógico sobre productos culturales permite identificar y deconstruir la asociación entre atracción y violencia."
+      },
+      {
+        id: 97,
+        block: "bloque4",
+        topic: "Bloque 4 • Igualdad de las Diferencias",
+        question: "¿Qué implica el principio de 'igualdad de las diferencias' en la convivencia escolar intercultural?",
+        options: [
+          "Que todas las personas deben abandonar sus costumbres para ser iguales.",
+          "Que todas las personas tienen igual derecho a vivir su diferencia y acordar normas comunes.",
+          "Que cada grupo cultural debe escolarizarse por separado para evitar roces.",
+          "Que las normas del centro son innegociables y se imponen sin diálogo."
+        ],
+        correct: 1,
+        explanation: "La igualdad de las diferencias garantiza el derecho a ser diferentes siendo tratados como iguales en espacios y normas compartidas."
+      },
+      {
+        id: 98,
+        block: "bloque4",
+        topic: "Bloque 4 • Formación Comunitaria",
+        question: "Un instituto forma a las familias sobre cómo detectar dinámicas de control en redes sociales y ciberacoso desde casa, integrándolas en la comisión de convivencia. Esta medida ejemplifica:",
+        options: [
+          "La desfamiliarización de las funciones educativas.",
+          "La extensión de la socialización preventiva a toda la comunidad educativa.",
+          "El streaming camuflado de atención a la diversidad.",
+          "La influencia normativa negativa del grupo de iguales."
+        ],
+        correct: 1,
+        explanation: "Formar a toda la comunidad educativa (no solo al profesorado) permite detectar y prevenir dinámicas coercitivas en todos los espacios de socialización."
+      },
+      {
+        id: 99,
+        block: "bloque4",
+        topic: "Bloque 4 • Transformación Humana",
+        question: "Frente al determinismo de quienes piensan que las personas están condenadas a repetir los modelos violentos o desiguales que han vivido, la perspectiva transformadora sostiene que los seres humanos:",
+        options: [
+          "Son seres de adaptación pasiva al entorno igual que el resto de animales.",
+          "Son seres de transformación capaces de cambiar las dificultades en posibilidades.",
+          "Carecen de margen de acción frente a las constricciones de la estructura.",
+          "Solo pueden cambiar si se les aísla completamente de su comunidad."
+        ],
+        correct: 1,
+        explanation: "Inspirada en la educación liberadora, esta visión afirma que las personas no somos seres de mera adaptación, sino de transformación mediante el diálogo y la acción."
+      },
+      {
+        id: 100,
+        block: "bloque4",
+        topic: "Bloque 4 • Capital Social y Equidad",
+        question: "Una estudiante universitaria proviene de un barrio humilde sin tradición académica, pero gracias a su participación en asociaciones juveniles y redes de voluntariado obtiene apoyo y orientación para terminar su carrera. Esto ilustra el papel del:",
+        options: [
+          "Capital social como recurso que permite suplir carencias de origen.",
+          "Código lingüístico restringido orientado a la posición.",
+          "Racismo posmoderno basado en el relativismo cultural.",
+          "Currículo oculto de obediencia laboral."
+        ],
+        correct: 0,
+        explanation: "Muestra cómo las redes sociales y comunitarias (capital social) pueden actuar como puente y apoyo para superar desigualdades de partida."
+      },
+      {
+        id: 101,
+        block: "bloque4",
+        topic: "Bloque 4 • Culturalismo y Desigualdad",
+        question: "Si un equipo directivo justifica los peores resultados del alumnado de un barrio desfavorecido diciendo que 'es normal porque en su cultura no valoran los estudios', está cayendo en:",
+        options: [
+          "El enfoque dialógico intercultural.",
+          "El culturalismo propio del racismo posmoderno.",
+          "La teoría de la resistencia emancipadora.",
+          "La función manifiesta de orientación vocacional."
+        ],
+        correct: 1,
+        explanation: "Atribuir a supuestos 'rasgos culturales' lo que en realidad son consecuencias de la desigualdad social y educativa es propio del racismo posmoderno."
+      },
+      {
+        id: 102,
+        block: "bloque4",
+        topic: "Bloque 4 • Inclusión vs Segregación",
+        question: "En la transición hacia una escuela inclusiva, ¿por qué resulta contraproducente crear aulas específicas separadas para el alumnado recién llegado o con desfase curricular?",
+        options: [
+          "Porque reduce el número de profesores necesarios en el centro.",
+          "Porque genera segregación, bajas expectativas y empeora los resultados y la convivencia.",
+          "Porque obliga a utilizar el código lingüístico elaborado en todas las materias.",
+          "Porque impide que las familias ejerzan su participación informativa."
+        ],
+        correct: 1,
+        explanation: "La separación por niveles o etiquetas (streaming) reduce la calidad educativa del conjunto, estigmatiza al alumnado segregado y aumenta los conflictos."
+      },
+      {
+        id: 103,
+        block: "bloque4",
+        topic: "Bloque 4 • Actitud Docente",
+        question: "Cuando un docente reflexiona críticamente sobre sus propias creencias para no primar únicamente el bagaje cultural del alumnado nativo de clase media, está actuando sobre:",
+        options: [
+          "Los determinantes sociales y personales externos al centro.",
+          "Los determinantes escolares vinculados al papel y actitud del docente.",
+          "La función latente de guardia y custodia infantil.",
+          "El proceso demográfico de crecimiento vegetativo negativo."
+        ],
+        correct: 1,
+        explanation: "Las creencias, formación y expectativas del profesorado respecto al alumnado diverso constituyen un determinante escolar decisivo del éxito o fracaso."
+      },
+      {
+        id: 104,
+        block: "bloque4",
+        topic: "Bloque 4 • Prevención Temprana",
+        question: "Una campaña preventiva en secundaria plantea el lema 'Violencia 0 desde los 0 años'. Este planteamiento sociológico se justifica porque:",
+        options: [
+          "Los delitos graves solo pueden sancionarse penalmente en la educación infantil.",
+          "Los modelos de relación y atracción se construyen desde las primeras interacciones.",
+          "La adolescencia es una etapa demasiado tardía para cualquier reflexión dialógica.",
+          "Las familias son las únicas responsables de lo que ocurre fuera del aula."
+        ],
+        correct: 1,
+        explanation: "Dado que la socialización en modelos de relación comienza desde el nacimiento, la prevención debe actuar desde los 0 años en todos los entornos."
+      },
+      {
+        id: 105,
+        block: "bloque4",
+        topic: "Bloque 4 • Síntesis Sociológica",
+        question: "En síntesis, ¿cuál es la aportación central de la Sociología de la Educación para un futuro docente de secundaria?",
+        options: [
+          "Proporcionar recetas técnicas cerradas para clasificar al alumnado por capacidades.",
+          "Comprender críticamente cómo influye el contexto social en la escuela para actuar como agente transformador.",
+          "Demostrar que la institución escolar es impotente ante las desigualdades de origen.",
+          "Sustituir la enseñanza de contenidos disciplinares por actividades exclusivamente recreativas."
+        ],
+        correct: 1,
+        explanation: "La Sociología de la Educación permite analizar críticamente la relación entre escuela y sociedad para ejercer la agencia docente hacia la inclusión y la transformación."
+      }
+    ];
+
+    // ==========================================
+    // ESTADO DE LA APLICACIÓN
+    // ==========================================
+    const LETTERS = ['A', 'B', 'C', 'D'];
+    const STORAGE_KEY = 'unizar_sociedad_simulacros_v2';
+
+    let state = {
+      currentQuestions: [],     // Array de preguntas con opciones ya barajadas
+      userAnswers: {},          // Mapa { indexEnExamen: 0..3 } (ausente = en blanco)
+      activeIndex: 0,           // Índice de pregunta actual en modo pantalla única
+      viewMode: 'single',       // 'single' | 'list'
+      timerInterval: null,
+      secondsElapsed: 0,
+      lastResult: null,
+      reviewFilter: 'all'       // 'all' | 'wrong' | 'blank' | 'correct'
+    };
+
+    // ==========================================
+    // REFERENCIAS DOM
+    // ==========================================
+    const screenHome = document.getElementById('screen-home');
+    const screenExam = document.getElementById('screen-exam');
+    const screenResults = document.getElementById('screen-results');
+
+    const modeSelect = document.getElementById('mode-select');
+    const modeDescription = document.getElementById('mode-description');
+    const startExamBtn = document.getElementById('start-exam-btn');
+    const historySection = document.getElementById('history-section');
+    const historyList = document.getElementById('history-list');
+    const clearHistoryBtn = document.getElementById('clear-history-btn');
+
+    const currentQIndicator = document.getElementById('current-q-indicator');
+    const answeredCounter = document.getElementById('answered-counter');
+    const totalCounter = document.getElementById('total-counter');
+    const blankCounter = document.getElementById('blank-counter');
+    const examTimer = document.getElementById('exam-timer');
+    const progressBar = document.getElementById('progress-bar');
+
+    const toggleViewModeBtn = document.getElementById('toggle-view-mode-btn');
+    const viewModeLabel = document.getElementById('view-mode-label');
+    const toggleNavBtn = document.getElementById('toggle-nav-btn');
+    const navChevron = document.getElementById('nav-chevron');
+    const quickNavPanel = document.getElementById('quick-nav-panel');
+    const quickNavGrid = document.getElementById('quick-nav-grid');
+
+    const questionsContainer = document.getElementById('questions-container');
+    const singleNavControls = document.getElementById('single-nav-controls');
+    const prevQBtn = document.getElementById('prev-q-btn');
+    const nextQBtn = document.getElementById('next-q-btn');
+    const nextQBtnLabel = document.getElementById('next-q-btn-label');
+    const listBottomControls = document.getElementById('list-bottom-controls');
+
+    const submitExamBtn = document.getElementById('submit-exam-btn');
+    const bottomSubmitBtn = document.getElementById('bottom-submit-btn');
+    const abortExamBtn = document.getElementById('abort-exam-btn');
+
+    const confirmModal = document.getElementById('confirm-modal');
+    const confirmModalText = document.getElementById('confirm-modal-text');
+    const cancelSubmitBtn = document.getElementById('cancel-submit-btn');
+    const confirmSubmitBtn = document.getElementById('confirm-submit-btn');
+
+    const abortModal = document.getElementById('abort-modal');
+    const cancelAbortBtn = document.getElementById('cancel-abort-btn');
+    const confirmAbortBtn = document.getElementById('confirm-abort-btn');
+
+    const scoreBadge = document.getElementById('score-badge');
+    const resultTimeBadge = document.getElementById('result-time-badge');
+    const finalScoreValue = document.getElementById('final-score-value');
+    const rawScoreNote = document.getElementById('raw-score-note');
+    const scoreFeedbackText = document.getElementById('score-feedback-text');
+    const resCorrectCount = document.getElementById('res-correct-count');
+    const resCorrectPts = document.getElementById('res-correct-pts');
+    const resWrongCount = document.getElementById('res-wrong-count');
+    const resWrongPts = document.getElementById('res-wrong-pts');
+    const resBlankCount = document.getElementById('res-blank-count');
+
+    const whatsappShareBtn = document.getElementById('whatsapp-share-btn');
+    const newExamFromResultsBtn = document.getElementById('new-exam-from-results-btn');
+    const backHomeResultsBtn = document.getElementById('back-home-results-btn');
+
+    const filterAllBtn = document.getElementById('filter-all-btn');
+    const filterWrongBtn = document.getElementById('filter-wrong-btn');
+    const filterBlankBtn = document.getElementById('filter-blank-btn');
+    const filterCorrectBtn = document.getElementById('filter-correct-btn');
+    const filterAllCount = document.getElementById('filter-all-count');
+    const filterWrongCount = document.getElementById('filter-wrong-count');
+    const filterBlankCount = document.getElementById('filter-blank-count');
+    const filterCorrectCount = document.getElementById('filter-correct-count');
+    const reviewContainer = document.getElementById('review-container');
+
+    const toastContainer = document.getElementById('toast-container');
+    const toastMessage = document.getElementById('toast-message');
+
+    // ==========================================
+    // UTILIDADES
+    // ==========================================
+    let toastTimeout = null;
+    function showToast(text) {
+      toastMessage.querySelector('span').textContent = text;
+      toastContainer.classList.remove('opacity-0', 'translate-y-4');
+      toastContainer.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toastContainer.classList.remove('opacity-100', 'translate-y-0');
+        toastContainer.classList.add('opacity-0', 'translate-y-4');
+      }, 2800);
+    }
+
+    // Algoritmo Fisher-Yates para barajar sin sesgo
+    function shuffleArray(array) {
+      const copy = [...array];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // Clona una pregunta y baraja el orden de sus 4 opciones recalculando el índice correcto
+    function prepareShuffledQuestion(qObj) {
+      const indexedOptions = qObj.options.map((text, idx) => ({
+        text,
+        isCorrect: idx === qObj.correct
+      }));
+      const shuffled = shuffleArray(indexedOptions);
+      return {
+        ...qObj,
+        options: shuffled.map(item => item.text),
+        correct: shuffled.findIndex(item => item.isCorrect)
+      };
+    }
+
+    function formatComma(num) {
+      return num.toFixed(2).replace('.', ',');
+    }
+
+    function formatTime(totalSeconds) {
+      const mins = Math.floor(totalSeconds / 60).toString().padStart(2, '0');
+      const secs = (totalSeconds % 60).toString().padStart(2, '0');
+      return `${mins}:${secs}`;
+    }
+
+    function switchScreen(target) {
+      screenHome.classList.add('hidden');
+      screenExam.classList.add('hidden');
+      screenResults.classList.add('hidden');
+      target.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ==========================================
+    // HISTORIAL LOCAL (localStorage)
+    // ==========================================
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveResultToHistory(resultObj) {
+      try {
+        const history = loadHistory();
+        history.unshift(resultObj);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(history.slice(0, 12)));
+      } catch (e) {}
+    }
+
+    function renderHistory() {
+      const history = loadHistory();
+      if (!history.length) {
+        historySection.classList.add('hidden');
+        return;
+      }
+      historySection.classList.remove('hidden');
+      historyList.innerHTML = history.map(item => {
+        const passed = parseFloat(item.score) >= 5.0;
+        const badgeColor = passed
+          ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+          : 'bg-rose-100 text-rose-800 border-rose-200';
+        return `
+          <div class="bg-white rounded-xl border border-slate-200 px-4 py-3 flex items-center justify-between gap-3 shadow-2xs">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-slate-800 truncate">${item.modeLabel}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">
+                ${item.date} • ⏱️ ${item.timeStr || '00:00'} • ✅ ${item.correct} | ❌ ${item.wrong} | ⚪ ${item.blank}
+              </div>
+            </div>
+            <div class="shrink-0 px-3 py-1 rounded-lg border text-sm font-extrabold ${badgeColor}">
+              ${item.scoreComma}/10
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==========================================
+    // LÓGICA DEL EXAMEN
+    // ==========================================
+    const MODE_DESCRIPTIONS = {
+      official: "Extrae 20 preguntas al azar equilibradas de todo el banco de 105 cuestiones (+0,50 / -0,30).",
+      bloque1: "Practica las 25 preguntas aleatorias del Bloque 1: Sociología, Estructura, Agencia y Socialización.",
+      bloque2: "Practica las 20 preguntas aleatorias del Bloque 2: Familia, Socialización Primaria y Participación.",
+      bloque3: "Practica las 25 preguntas aleatorias del Bloque 3: Sociedad de la Información, Capitales y Desigualdad.",
+      bloque4: "Practica las 35 preguntas aleatorias del Bloque 4: Multiculturalismo, Convivencia, Género y Violencia.",
+      intensivo: "Banco completo de 105 preguntas barajadas con sus opciones aleatorias (nota escalada sobre 10)."
+    };
+
+    modeSelect.addEventListener('change', () => {
+      modeDescription.textContent = MODE_DESCRIPTIONS[modeSelect.value] || "";
+    });
+
+    function startNewExam() {
+      const selectedMode = modeSelect.value;
+      let pool = QUESTIONS_BANK;
+
+      if (selectedMode === 'official') {
+        pool = shuffleArray(QUESTIONS_BANK).slice(0, 20);
+      } else if (selectedMode === 'intensivo') {
+        pool = shuffleArray(QUESTIONS_BANK);
+      } else {
+        pool = shuffleArray(QUESTIONS_BANK.filter(q => q.block === selectedMode));
+      }
+
+      // Barajamos también las opciones A, B, C, D de cada pregunta
+      state.currentQuestions = pool.map(prepareShuffledQuestion);
+      state.userAnswers = {};
+      state.activeIndex = 0;
+      state.secondsElapsed = 0;
+
+      // Reiniciar temporizador
+      clearInterval(state.timerInterval);
+      examTimer.textContent = "00:00";
+      state.timerInterval = setInterval(() => {
+        state.secondsElapsed++;
+        examTimer.textContent = formatTime(state.secondsElapsed);
+      }, 1000);
+
+      // Cerrar mapa rápido por defecto
+      quickNavPanel.classList.add('hidden');
+      navChevron.classList.remove('rotate-180');
+
+      renderExam();
+      applyViewModeLayout();
+      updateExamCounters();
+      switchScreen(screenExam);
+    }
+
+    function renderExam() {
+      const total = state.currentQuestions.length;
+      totalCounter.textContent = total;
+
+      // 1. Renderizar cuadrícula del mapa de preguntas
+      quickNavGrid.innerHTML = state.currentQuestions.map((_, idx) => `
+        <button
+          type="button"
+          data-jumpidx="${idx}"
+          id="nav-pill-${idx}"
+          class="jump-pill-btn h-8 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-bold flex items-center justify-center hover:border-brand-500 transition cursor-pointer"
+        >
+          ${idx + 1}
+        </button>
+      `).join('');
+
+      // 2. Renderizar tarjetas de preguntas
+      questionsContainer.innerHTML = state.currentQuestions.map((q, qIdx) => {
+        const optionsHtml = q.options.map((optText, optIdx) => `
+          <button
+            type="button"
+            data-qidx="${qIdx}"
+            data-optidx="${optIdx}"
+            class="option-btn w-full text-left p-3.5 sm:p-4 rounded-xl border-2 border-slate-200 bg-white hover:border-brand-300 hover:bg-brand-50/30 active:scale-[0.995] transition flex items-start gap-3.5 cursor-pointer group"
+          >
+            <span class="option-letter shrink-0 w-7 h-7 rounded-lg bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center mt-0.5 group-hover:bg-brand-100 group-hover:text-brand-700 transition">
+              ${LETTERS[optIdx]}
+            </span>
+            <span class="option-text text-sm sm:text-[15px] text-slate-700 leading-snug font-medium">
+              ${optText}
+            </span>
+          </button>
+        `).join('');
+
+        return `
+          <article id="q-card-${qIdx}" data-qcard="${qIdx}" class="question-card scroll-mt-24 bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6 transition">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-extrabold">
+                  ${qIdx + 1} / ${total}
+                </span>
+                <span class="text-[11px] sm:text-xs font-semibold text-brand-700 bg-brand-50 px-2.5 py-1 rounded-lg truncate">
+                  ${q.topic}
+                </span>
+              </div>
+              <button
+                type="button"
+                id="clear-btn-${qIdx}"
+                data-qidx="${qIdx}"
+                class="clear-answer-btn hidden shrink-0 text-xs font-semibold text-slate-500 hover:text-rose-600 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 transition cursor-pointer"
+              >
+                Dejar en blanco
+              </button>
+            </div>
+
+            <h3 class="text-base sm:text-[17px] font-bold text-slate-900 leading-relaxed mb-4">
+              ${q.question}
+            </h3>
+
+            <div class="space-y-2.5">
+              ${optionsHtml}
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function applyViewModeLayout() {
+      const cards = document.querySelectorAll('.question-card');
+      const total = state.currentQuestions.length;
+
+      if (state.viewMode === 'single') {
+        viewModeLabel.textContent = 'Vista lista';
+        singleNavControls.classList.remove('hidden');
+        listBottomControls.classList.add('hidden');
+
+        cards.forEach((card, idx) => {
+          if (idx === state.activeIndex) {
+            card.classList.remove('hidden');
+          } else {
+            card.classList.add('hidden');
+          }
+        });
+
+        prevQBtn.disabled = state.activeIndex === 0;
+        if (state.activeIndex === total - 1) {
+          nextQBtnLabel.textContent = 'Finalizar examen';
+          nextQBtn.classList.remove('bg-slate-900', 'hover:bg-slate-800');
+          nextQBtn.classList.add('bg-brand-600', 'hover:bg-brand-700');
+        } else {
+          nextQBtnLabel.textContent = 'Siguiente';
+          nextQBtn.classList.add('bg-slate-900', 'hover:bg-slate-800');
+          nextQBtn.classList.remove('bg-brand-600', 'hover:bg-brand-700');
+        }
+      } else {
+        viewModeLabel.textContent = 'Una por pantalla';
+        singleNavControls.classList.add('hidden');
+        listBottomControls.classList.remove('hidden');
+        cards.forEach(card => card.classList.remove('hidden'));
+      }
+
+      updateHeaderPositionIndicator();
+      highlightActivePill();
+    }
+
+    function updateHeaderPositionIndicator() {
+      const total = state.currentQuestions.length;
+      if (state.viewMode === 'single') {
+        currentQIndicator.textContent = `Pregunta ${state.activeIndex + 1} / ${total}`;
+      } else {
+        currentQIndicator.textContent = `Lista completa (${total})`;
+      }
+    }
+
+    function highlightActivePill() {
+      const pills = quickNavGrid.querySelectorAll('.jump-pill-btn');
+      pills.forEach((pill, idx) => {
+        if (state.viewMode === 'single' && idx === state.activeIndex) {
+          pill.classList.add('ring-2', 'ring-amber-400', 'ring-offset-1');
+        } else {
+          pill.classList.remove('ring-2', 'ring-amber-400', 'ring-offset-1');
+        }
+      });
+    }
+
+    function goToQuestion(idx) {
+      const total = state.currentQuestions.length;
+      if (idx < 0 || idx >= total) return;
+      state.activeIndex = idx;
+
+      if (state.viewMode === 'single') {
+        applyViewModeLayout();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        const targetCard = document.getElementById(`q-card-${idx}`);
+        if (targetCard) {
+          targetCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+    }
+
+    // Navegación Anterior / Siguiente
+    prevQBtn.addEventListener('click', () => {
+      if (state.activeIndex > 0) {
+        goToQuestion(state.activeIndex - 1);
+      }
+    });
+
+    nextQBtn.addEventListener('click', () => {
+      const total = state.currentQuestions.length;
+      if (state.activeIndex < total - 1) {
+        goToQuestion(state.activeIndex + 1);
+      } else {
+        openSubmitModal();
+      }
+    });
+
+    // Alternar vista única / vista lista
+    toggleViewModeBtn.addEventListener('click', () => {
+      state.viewMode = state.viewMode === 'single' ? 'list' : 'single';
+      applyViewModeLayout();
+      showToast(state.viewMode === 'single' ? 'Modo: Una pregunta por pantalla' : 'Modo: Lista completa');
+    });
+
+    // Saltar desde el mapa de preguntas
+    quickNavGrid.addEventListener('click', (e) => {
+      const pill = e.target.closest('.jump-pill-btn');
+      if (!pill) return;
+      const idx = parseInt(pill.dataset.jumpidx, 10);
+      goToQuestion(idx);
+      // En móvil cerramos el mapa tras elegir para dejar espacio libre
+      if (window.innerWidth < 640) {
+        quickNavPanel.classList.add('hidden');
+        navChevron.classList.remove('rotate-180');
+      }
+    });
+
+    // Delegación de eventos para seleccionar o desmarcar respuestas
+    questionsContainer.addEventListener('click', (e) => {
+      const optBtn = e.target.closest('.option-btn');
+      if (optBtn) {
+        const qIdx = parseInt(optBtn.dataset.qidx, 10);
+        const optIdx = parseInt(optBtn.dataset.optidx, 10);
+        state.activeIndex = qIdx;
+        toggleAnswer(qIdx, optIdx);
+        return;
+      }
+
+      const clearBtn = e.target.closest('.clear-answer-btn');
+      if (clearBtn) {
+        const qIdx = parseInt(clearBtn.dataset.qidx, 10);
+        state.activeIndex = qIdx;
+        clearAnswer(qIdx);
+      }
+    });
+
+    function toggleAnswer(qIdx, optIdx) {
+      if (state.userAnswers[qIdx] === optIdx) {
+        delete state.userAnswers[qIdx];
+        showToast(`Pregunta ${qIdx + 1} dejada en blanco`);
+      } else {
+        state.userAnswers[qIdx] = optIdx;
+      }
+      refreshQuestionUI(qIdx);
+      updateExamCounters();
+    }
+
+    function clearAnswer(qIdx) {
+      if (state.userAnswers.hasOwnProperty(qIdx)) {
+        delete state.userAnswers[qIdx];
+        refreshQuestionUI(qIdx);
+        updateExamCounters();
+        showToast(`Pregunta ${qIdx + 1} dejada en blanco`);
+      }
+    }
+
+    function refreshQuestionUI(qIdx) {
+      const card = document.getElementById(`q-card-${qIdx}`);
+      const clearBtn = document.getElementById(`clear-btn-${qIdx}`);
+      const navPill = document.getElementById(`nav-pill-${qIdx}`);
+      const selectedOpt = state.userAnswers[qIdx];
+      const hasAnswer = selectedOpt !== undefined;
+
+      const buttons = card.querySelectorAll('.option-btn');
+      buttons.forEach((btn, idx) => {
+        const letterBadge = btn.querySelector('.option-letter');
+        const textSpan = btn.querySelector('.option-text');
+
+        if (idx === selectedOpt) {
+          btn.classList.remove('border-slate-200', 'bg-white', 'hover:border-brand-300', 'hover:bg-brand-50/30');
+          btn.classList.add('border-brand-600', 'bg-brand-50/80', 'shadow-2xs');
+          letterBadge.classList.remove('bg-slate-100', 'text-slate-700');
+          letterBadge.classList.add('bg-brand-600', 'text-white');
+          textSpan.classList.remove('text-slate-700');
+          textSpan.classList.add('text-slate-900', 'font-semibold');
+        } else {
+          btn.classList.add('border-slate-200', 'bg-white', 'hover:border-brand-300', 'hover:bg-brand-50/30');
+          btn.classList.remove('border-brand-600', 'bg-brand-50/80', 'shadow-2xs');
+          letterBadge.classList.add('bg-slate-100', 'text-slate-700');
+          letterBadge.classList.remove('bg-brand-600', 'text-white');
+          textSpan.classList.add('text-slate-700');
+          textSpan.classList.remove('text-slate-900', 'font-semibold');
+        }
+      });
+
+      if (hasAnswer) {
+        clearBtn.classList.remove('hidden');
+        navPill.classList.remove('bg-white', 'text-slate-700', 'border-slate-300');
+        navPill.classList.add('bg-brand-600', 'text-white', 'border-brand-600');
+      } else {
+        clearBtn.classList.add('hidden');
+        navPill.classList.add('bg-white', 'text-slate-700', 'border-slate-300');
+        navPill.classList.remove('bg-brand-600', 'text-white', 'border-brand-600');
+      }
+    }
+
+    function updateExamCounters() {
+      const total = state.currentQuestions.length;
+      const answered = Object.keys(state.userAnswers).length;
+      const blank = total - answered;
+
+      answeredCounter.textContent = answered;
+      blankCounter.textContent = `${blank} en blanco`;
+      progressBar.style.width = `${(answered / total) * 100}%`;
+    }
+
+    // Mostrar/ocultar mapa de preguntas
+    toggleNavBtn.addEventListener('click', () => {
+      quickNavPanel.classList.toggle('hidden');
+      navChevron.classList.toggle('rotate-180');
+      highlightActivePill();
+    });
+
+    // Modal de confirmación de entrega
+    function openSubmitModal() {
+      const total = state.currentQuestions.length;
+      const answered = Object.keys(state.userAnswers).length;
+      const blank = total - answered;
+
+      if (blank === 0) {
+        confirmModalText.innerHTML = `Has respondido a las <strong>${total} preguntas</strong> del simulacro. ¿Quieres finalizar y ver tu nota?`;
+      } else {
+        confirmModalText.innerHTML = `Has respondido a <strong>${answered} de ${total}</strong> preguntas. Quedan <strong class="text-slate-900">${blank} en blanco</strong> (sumarán 0,00 puntos, sin penalización).`;
+      }
+      confirmModal.classList.remove('hidden');
+      confirmModal.classList.add('flex');
+    }
+
+    function closeSubmitModal() {
+      confirmModal.classList.add('hidden');
+      confirmModal.classList.remove('flex');
+    }
+
+    submitExamBtn.addEventListener('click', openSubmitModal);
+    bottomSubmitBtn.addEventListener('click', openSubmitModal);
+    cancelSubmitBtn.addEventListener('click', closeSubmitModal);
+
+    confirmSubmitBtn.addEventListener('click', () => {
+      closeSubmitModal();
+      gradeAndShowResults();
+    });
+
+    // Modal de confirmación de salida
+    abortExamBtn.addEventListener('click', () => {
+      abortModal.classList.remove('hidden');
+      abortModal.classList.add('flex');
+    });
+
+    cancelAbortBtn.addEventListener('click', () => {
+      abortModal.classList.add('hidden');
+      abortModal.classList.remove('flex');
+    });
+
+    confirmAbortBtn.addEventListener('click', () => {
+      abortModal.classList.add('hidden');
+      abortModal.classList.remove('flex');
+      clearInterval(state.timerInterval);
+      renderHistory();
+      switchScreen(screenHome);
+    });
+
+    // ==========================================
+    // CORRECCIÓN Y PANTALLA DE RESULTADOS
+    // ==========================================
+    function gradeAndShowResults() {
+      clearInterval(state.timerInterval);
+
+      const total = state.currentQuestions.length;
+      let correctCount = 0;
+      let wrongCount = 0;
+      let blankCount = 0;
+
+      state.currentQuestions.forEach((q, idx) => {
+        const ans = state.userAnswers[idx];
+        if (ans === undefined) {
+          blankCount++;
+        } else if (ans === q.correct) {
+          correctCount++;
+        } else {
+          wrongCount++;
+        }
+      });
+
+      // Baremos: en 20 preguntas es +0,50 / -0,30 (proporción 3/5 del valor de acierto).
+      // Si se elige un bloque de 25, 35 o 105 preguntas, se escala proporcionalmente para mantener el 10 sobre 10.
+      const pointPerCorrect = 10 / total;
+      const penaltyPerWrong = pointPerCorrect * 0.6; // Equivalente exacto a 0,30 sobre 0,50
+
+      const positivePts = correctCount * pointPerCorrect;
+      const penaltyPts = wrongCount * penaltyPerWrong;
+      const rawScore = positivePts - penaltyPts;
+      const finalScore = Math.max(0, rawScore);
+      const finalScoreFixed = finalScore.toFixed(2);
+      const finalScoreComma = formatComma(finalScore);
+      const isPassed = finalScore >= 5.0;
+      const timeStr = formatTime(state.secondsElapsed);
+
+      const modeLabel = modeSelect.options[modeSelect.selectedIndex].text.replace(/^[^\w]+/, '').trim();
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' }) + ' ' +
+                      now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+
+      state.lastResult = {
+        score: finalScoreFixed,
+        scoreComma: finalScoreComma,
+        rawScoreComma: formatComma(rawScore),
+        isNegativeRaw: rawScore < 0,
+        total,
+        correct: correctCount,
+        wrong: wrongCount,
+        blank: blankCount,
+        positivePts: formatComma(positivePts),
+        penaltyPts: formatComma(penaltyPts),
+        isPassed,
+        modeLabel,
+        timeStr,
+        date: dateStr
+      };
+
+      saveResultToHistory(state.lastResult);
+
+      // Actualizar UI de la tarjeta de resultados
+      finalScoreValue.textContent = finalScoreComma;
+      resultTimeBadge.textContent = `⏱️ ${timeStr}`;
+      resCorrectCount.textContent = correctCount;
+      resCorrectPts.textContent = `+${formatComma(positivePts)} pts`;
+      resWrongCount.textContent = wrongCount;
+      resWrongPts.textContent = `-${formatComma(penaltyPts)} pts`;
+      resBlankCount.textContent = blankCount;
+
+      if (rawScore < 0) {
+        rawScoreNote.classList.remove('hidden');
+        rawScoreNote.textContent = `Puntuación bruta real: ${formatComma(rawScore)} pts (ajustada al mínimo de 0,00)`;
+      } else {
+        rawScoreNote.classList.add('hidden');
+      }
+
+      if (isPassed) {
+        finalScoreValue.className = "text-5xl sm:text-6xl font-extrabold tracking-tight text-emerald-600";
+        scoreBadge.className = "inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800";
+        scoreBadge.innerHTML = `<span>🎉 Aprobado</span>`;
+        scoreFeedbackText.textContent = finalScore >= 8
+          ? "¡Excelente resultado! Dominas los conceptos y casos prácticos de la asignatura."
+          : "¡Buen trabajo! Has superado el corte del 5,00. Revisa los fallos para afianzar nota.";
+      } else {
+        finalScoreValue.className = "text-5xl sm:text-6xl font-extrabold tracking-tight text-rose-600";
+        scoreBadge.className = "inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-rose-100 text-rose-800";
+        scoreBadge.innerHTML = `<span>📚 Suspenso (< 5,00)</span>`;
+        scoreFeedbackText.textContent = "Recuerda que cada fallo resta. Revisa las explicaciones teóricas de abajo para el siguiente intento.";
+      }
+
+      // Contadores de filtros
+      filterAllCount.textContent = total;
+      filterWrongCount.textContent = wrongCount;
+      filterBlankCount.textContent = blankCount;
+      filterCorrectCount.textContent = correctCount;
+
+      state.reviewFilter = 'all';
+      updateFilterButtonsUI();
+      renderReviewList();
+      switchScreen(screenResults);
+    }
+
+    function updateFilterButtonsUI() {
+      const buttons = [
+        { el: filterAllBtn, key: 'all' },
+        { el: filterWrongBtn, key: 'wrong' },
+        { el: filterBlankBtn, key: 'blank' },
+        { el: filterCorrectBtn, key: 'correct' }
+      ];
+
+      buttons.forEach(({ el, key }) => {
+        if (state.reviewFilter === key) {
+          el.className = "px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs transition cursor-pointer";
+        } else {
+          el.className = "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer";
+        }
+      });
+    }
+
+    filterAllBtn.addEventListener('click', () => {
+      state.reviewFilter = 'all';
+      updateFilterButtonsUI();
+      renderReviewList();
+    });
+
+    filterWrongBtn.addEventListener('click', () => {
+      state.reviewFilter = 'wrong';
+      updateFilterButtonsUI();
+      renderReviewList();
+    });
+
+    filterBlankBtn.addEventListener('click', () => {
+      state.reviewFilter = 'blank';
+      updateFilterButtonsUI();
+      renderReviewList();
+    });
+
+    filterCorrectBtn.addEventListener('click', () => {
+      state.reviewFilter = 'correct';
+      updateFilterButtonsUI();
+      renderReviewList();
+    });
+
+    function renderReviewList() {
+      const pointPerCorrect = 10 / state.currentQuestions.length;
+      const penaltyPerWrong = pointPerCorrect * 0.6;
+
+      const itemsHtml = state.currentQuestions.map((q, idx) => {
+        const userAns = state.userAnswers[idx];
+        const isBlank = userAns === undefined;
+        const isCorrect = !isBlank && userAns === q.correct;
+        const isWrong = !isBlank && userAns !== q.correct;
+
+        if (state.reviewFilter === 'wrong' && !isWrong) return '';
+        if (state.reviewFilter === 'blank' && !isBlank) return '';
+        if (state.reviewFilter === 'correct' && !isCorrect) return '';
+
+        let statusPill = '';
+        let cardBorder = 'border-slate-200';
+        if (isCorrect) {
+          statusPill = `<span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-bold">✅ Acierto (+${formatComma(pointPerCorrect)})</span>`;
+          cardBorder = 'border-emerald-200';
+        } else if (isWrong) {
+          statusPill = `<span class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 text-xs font-bold">❌ Fallo (-${formatComma(penaltyPerWrong)})</span>`;
+          cardBorder = 'border-rose-200';
+        } else {
+          statusPill = `<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">⚪ En blanco (0,00)</span>`;
+          cardBorder = 'border-slate-200';
+        }
+
+        const optionsReviewHtml = q.options.map((optText, optIdx) => {
+          const isThisCorrect = optIdx === q.correct;
+          const isThisUserChoice = optIdx === userAns;
+
+          let rowStyle = 'border-slate-100 bg-slate-50/60 text-slate-600';
+          let badgeStyle = 'bg-slate-200/80 text-slate-600';
+          let tagHtml = '';
+
+          if (isThisCorrect) {
+            rowStyle = 'border-emerald-500 bg-emerald-50 text-emerald-950 font-semibold';
+            badgeStyle = 'bg-emerald-600 text-white';
+            tagHtml = `<span class="ml-auto shrink-0 text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md">Correcta</span>`;
+          } else if (isThisUserChoice && !isThisCorrect) {
+            rowStyle = 'border-rose-500 bg-rose-50 text-rose-950 font-medium';
+            badgeStyle = 'bg-rose-600 text-white';
+            tagHtml = `<span class="ml-auto shrink-0 text-[11px] font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-md">Tu respuesta</span>`;
+          }
+
+          return `
+            <div class="p-3 sm:p-3.5 rounded-xl border ${rowStyle} flex items-start gap-3 text-sm">
+              <span class="shrink-0 w-6 h-6 rounded-md ${badgeStyle} font-bold text-xs flex items-center justify-center mt-0.5">
+                ${LETTERS[optIdx]}
+              </span>
+              <span class="leading-snug">${optText}</span>
+              ${tagHtml}
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <article class="bg-white rounded-2xl border-2 ${cardBorder} p-5 sm:p-6 shadow-2xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-lg bg-slate-800 text-white text-xs font-bold">Pregunta ${idx + 1}</span>
+                <span class="text-xs font-medium text-slate-500">${q.topic}</span>
+              </div>
+              ${statusPill}
+            </div>
+
+            <h3 class="text-base font-bold text-slate-900 leading-relaxed mb-4">
+              ${q.question}
+            </h3>
+
+            <div class="space-y-2 mb-4">
+              ${optionsReviewHtml}
+            </div>
+
+            <!-- Justificación Teórica -->
+            <div class="rounded-xl bg-brand-50/70 border border-brand-100 p-3.5 sm:p-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
+              <span class="font-bold text-brand-800">💡 Explicación sociológica: </span>${q.explanation}
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      if (!itemsHtml.trim()) {
+        const emptyMessages = {
+          wrong: { icon: '🎯', title: '¡Sin fallos!', desc: 'No has cometido ningún error en este simulacro.' },
+          blank: { icon: '✍️', title: 'Ninguna en blanco', desc: 'Has respondido a todas las preguntas del examen.' },
+          correct: { icon: '📖', title: 'Sin aciertos en este intento', desc: 'Revisa las explicaciones teóricas para preparar el próximo simulacro.' },
+          all: { icon: '📋', title: 'Sin preguntas', desc: 'No hay preguntas para mostrar.' }
+        };
+        const msg = emptyMessages[state.reviewFilter] || emptyMessages.all;
+        reviewContainer.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center">
+            <div class="text-3xl mb-2">${msg.icon}</div>
+            <h3 class="text-base font-bold text-slate-900 mb-1">${msg.title}</h3>
+            <p class="text-sm text-slate-600">${msg.desc}</p>
+          </div>
+        `;
+      } else {
+        reviewContainer.innerHTML = itemsHtml;
+      }
+    }
+
+    // Compartir resultado por WhatsApp
+    whatsappShareBtn.addEventListener('click', () => {
+      if (!state.lastResult) return;
+      const r = state.lastResult;
+      const emoji = r.isPassed ? '✅' : '📚';
+      const text = `${emoji} He sacado un *${r.scoreComma}/10* en el simulacro de *Sociedad, Familia y Educación* (UNIZAR):\n• Modalidad: ${r.modeLabel}\n• ${r.correct} aciertos (+${r.positivePts} pts)\n• ${r.wrong} fallos (-${r.penaltyPts} pts)\n• ${r.blank} en blanco\n• Tiempo: ${r.timeStr}`;
+
+      try {
+        const tempInput = document.createElement('textarea');
+        tempInput.value = text;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+        showToast('Resultado copiado y abriendo WhatsApp...');
+      } catch (err) {}
+
+      const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+    });
+
+    // Botones de navegación en resultados e inicio
+    startExamBtn.addEventListener('click', startNewExam);
+    newExamFromResultsBtn.addEventListener('click', startNewExam);
+
+    backHomeResultsBtn.addEventListener('click', () => {
+      renderHistory();
+      switchScreen(screenHome);
+    });
+
+    clearHistoryBtn.addEventListener('click', () => {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (e) {}
+      renderHistory();
+      showToast('Historial eliminado');
+    });
+
+    // Inicializar vista de inicio
+    renderHistory();
+  </script>
+</body>
+</html>
